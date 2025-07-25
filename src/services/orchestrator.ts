@@ -53,6 +53,11 @@ export class LLMOrchestrator {
           model: 'philosopher',
           content: '',
           error: error instanceof Error ? error.message : 'Unknown error'
+        },
+        {
+          model: 'summarizer',
+          content: '',
+          error: error instanceof Error ? error.message : 'Unknown error'
         }
       ];
     }
@@ -60,7 +65,7 @@ export class LLMOrchestrator {
 
   async testConnection(): Promise<LLMResponse> {
     try {
-      const response = await fetch(`${this.baseURL}/test/anthropic`, {
+      const response = await fetch(`${this.baseURL}/test/openrouter`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -78,7 +83,7 @@ export class LLMOrchestrator {
       return await response.json();
     } catch (error) {
       return {
-        model: 'claude',
+        model: 'openrouter',
         content: '',
         error: error instanceof Error ? error.message : 'Unknown error'
       };

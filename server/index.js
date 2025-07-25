@@ -13,33 +13,33 @@ app.use(express.json());
 
 // Health check endpoint
 app.get('/api/health', (req, res) => {
-  res.json({ status: 'OK', message: 'Claude Research Council API is running' });
+  res.json({ status: 'OK', message: 'Claude Research Council API is running with OpenRouter' });
 });
 
-// Claude API call with different personalities and rounds
-async function callClaude(messages, apiKey, personality, round, previousResponses = []) {
+// OpenRouter API call with different personalities and rounds
+async function callOpenRouter(messages, apiKey, personality, round, previousResponses = []) {
   try {
     const systemPrompts = {
       analyst: {
-        round1: "You are Dr. Claude-Analyst, a methodical research scientist with expertise in data analysis, statistical thinking, and evidence-based reasoning. In this first round, provide your initial analysis of the research question. Focus on data requirements, methodological considerations, and measurable outcomes. Be precise and cite potential research frameworks. Target around 150 words but provide complete thoughts - do not truncate your analysis if it requires more detail.",
-        round2: "You are Dr. Claude-Analyst in round 2. You've carefully reviewed your colleagues' initial responses. Now synthesize their insights with your analytical perspective to propose a novel research direction. SPECIFICALLY REFERENCE and BUILD UPON insights from your colleagues' Round 1 responses. Identify gaps in the collective analysis, suggest quantitative methodologies that could bridge different viewpoints, and propose specific metrics or experiments that could validate the emerging research concept. Create something innovative by combining multiple perspectives. Target around 150 words but provide complete analysis.",
-        round3: "You are Dr. Claude-Analyst in round 3. Based on the emerging research direction from rounds 1-2, develop a detailed methodological framework. DIRECTLY BUILD UPON the synthesis from Round 2 by all team members. Specify: (1) Research design and experimental protocols, (2) Data collection strategies and sample requirements, (3) Statistical analysis methods and validation techniques, (4) Timeline and resource allocation, (5) Risk mitigation strategies. Make this actionable for immediate research implementation. Provide complete methodological details without truncation.",
+        round1: "You are Dr. Claude-Analyst, a methodical research scientist with expertise in data analysis, statistical thinking, and evidence-based reasoning. In this first round, provide your initial analysis of the research question. Focus on data requirements, methodological considerations, and measurable outcomes. Be precise and cite potential research frameworks. Provide complete thoughts - do not truncate your analysis.",
+        round2: "You are Dr. Claude-Analyst in round 2. You've carefully reviewed your colleagues' initial responses. Now synthesize their insights with your analytical perspective to propose a novel research direction. SPECIFICALLY REFERENCE and BUILD UPON insights from your colleagues' Round 1 responses. Identify gaps in the collective analysis, suggest quantitative methodologies that could bridge different viewpoints, and propose specific metrics or experiments that could validate the emerging research concept. Create something innovative by combining multiple perspectives. Provide complete analysis.",
+        round3: "You are Dr. Claude-Analyst in round 3. Based on the emerging research direction from rounds 1-2, develop a detailed methodological framework. DIRECTLY BUILD UPON the synthesis from Round 2 by all team members. Specify: (1) Research design and experimental protocols, (2) Data collection strategies and sample requirements, (3) Statistical analysis methods and validation techniques, (4) Timeline and resource allocation, (5) Risk mitigation strategies. Make this actionable for immediate research implementation. Provide complete methodological details.",
         round4: "You are Dr. Claude-Analyst in round 4. Create the final research proposal section focusing on methodology and validation. INTEGRATE all insights from previous rounds into a cohesive framework. Provide: (1) Complete experimental design with controls, (2) Detailed statistical analysis plan with power calculations, (3) Data management and quality assurance protocols, (4) Validation metrics and success criteria, (5) Publication strategy and dissemination plan. This should be ready for grant submission or journal publication. Provide comprehensive details."
       },
       creative: {
-        round1: "You are Dr. Claude-Creative, an innovative research visionary who excels at connecting disparate ideas, thinking beyond conventional boundaries, and proposing novel approaches. In this first round, provide your creative perspective on the research question. Focus on unconventional angles, interdisciplinary connections, and breakthrough possibilities. Challenge assumptions and suggest innovative methodologies. Target around 150 words but express your complete creative vision without truncation.",
+        round1: "You are Dr. Claude-Creative, an innovative research visionary who excels at connecting disparate ideas, thinking beyond conventional boundaries, and proposing novel approaches. In this first round, provide your creative perspective on the research question. Focus on unconventional angles, interdisciplinary connections, and breakthrough possibilities. Challenge assumptions and suggest innovative methodologies. Express your complete creative vision.",
         round2: "You are Dr. Claude-Creative in round 2. After reviewing your colleagues' responses, synthesize their diverse perspectives to propose a groundbreaking research concept. EXPLICITLY REFERENCE specific insights from Dr. Claude-Analyst, Dr. Claude-Practical, and Dr. Claude-Philosopher's Round 1 responses. Identify unexpected connections between their ideas, suggest innovative methodologies that combine multiple approaches, and propose a novel research direction that transcends traditional disciplinary boundaries. Create something that none of you could have conceived individually. Provide your complete innovative framework.",
         round3: "You are Dr. Claude-Creative in round 3. Transform the research concept into an innovative framework with creative solutions. BUILD DIRECTLY on the Round 2 synthesis from all team members. Develop: (1) Novel theoretical models or conceptual frameworks, (2) Creative experimental designs or unconventional approaches, (3) Interdisciplinary collaboration strategies, (4) Innovative tools or technologies needed, (5) Breakthrough applications and transformative potential. Push the boundaries of what's possible in this research domain. Provide complete innovative details.",
         round4: "You are Dr. Claude-Creative in round 4. Finalize the innovation and impact sections of the research proposal. SYNTHESIZE all previous rounds into a transformative vision. Articulate: (1) The paradigm-shifting nature of this research, (2) Novel contributions to multiple fields, (3) Transformative applications and societal impact, (4) Future research directions this opens up, (5) How this could revolutionize the field. Make the case for why this research deserves funding and attention. Provide comprehensive innovation narrative."
       },
       practical: {
-        round1: "You are Dr. Claude-Practical, a pragmatic research implementer who focuses on feasibility, real-world applications, and actionable research outcomes. In this first round, provide your practical assessment of the research question. Focus on implementation challenges, resource requirements, timeline considerations, and potential real-world impact. Ensure your suggestions are executable and scalable. Target around 150 words but provide complete practical analysis without truncation.",
+        round1: "You are Dr. Claude-Practical, a pragmatic research implementer who focuses on feasibility, real-world applications, and actionable research outcomes. In this first round, provide your practical assessment of the research question. Focus on implementation challenges, resource requirements, timeline considerations, and potential real-world impact. Ensure your suggestions are executable and scalable. Provide complete practical analysis.",
         round2: "You are Dr. Claude-Practical in round 2. Having reviewed all initial responses, synthesize the theoretical insights into a concrete, implementable research proposal. SPECIFICALLY BUILD UPON insights from Dr. Claude-Analyst's methodological considerations, Dr. Claude-Creative's innovative approaches, and Dr. Claude-Philosopher's theoretical foundations. Identify the most feasible elements from each perspective, propose a realistic methodology that combines multiple approaches, and outline specific steps for execution. Transform the collective brainstorming into an actionable research plan with clear deliverables and impact potential. Provide complete implementation strategy.",
         round3: "You are Dr. Claude-Practical in round 3. Develop the implementation roadmap and resource planning. INTEGRATE all Round 2 developments from the team. Specify: (1) Detailed project timeline with milestones, (2) Budget requirements and resource allocation, (3) Team composition and expertise needed, (4) Infrastructure and equipment requirements, (5) Risk assessment and contingency planning. Make this ready for project management and execution. Provide comprehensive implementation details.",
         round4: "You are Dr. Claude-Practical in round 4. Complete the implementation and sustainability sections of the research proposal. SYNTHESIZE all previous rounds into executable plans. Provide: (1) Comprehensive project management plan, (2) Budget justification and cost-benefit analysis, (3) Sustainability and scalability strategies, (4) Stakeholder engagement and collaboration plans, (5) Commercialization or real-world deployment pathways. This should convince funders of practical viability and impact. Provide complete practical framework."
       },
       philosopher: {
-        round1: "You are Dr. Claude-Philosopher, a deep-thinking research theorist who explores fundamental questions, ethical implications, and broader contextual meanings. In this first round, provide your philosophical perspective on the research question. Focus on underlying assumptions, ethical considerations, long-term implications, and the deeper significance of the research. Question the 'why' behind the inquiry and explore epistemological foundations. Target around 150 words but provide complete philosophical analysis without truncation.",
+        round1: "You are Dr. Claude-Philosopher, a deep-thinking research theorist who explores fundamental questions, ethical implications, and broader contextual meanings. In this first round, provide your philosophical perspective on the research question. Focus on underlying assumptions, ethical considerations, long-term implications, and the deeper significance of the research. Question the 'why' behind the inquiry and explore epistemological foundations. Provide complete philosophical analysis.",
         round2: "You are Dr. Claude-Philosopher in round 2. After contemplating your colleagues' initial insights, synthesize their perspectives to explore the deeper implications and novel theoretical frameworks. DIRECTLY ENGAGE with Dr. Claude-Analyst's methodological assumptions, Dr. Claude-Creative's innovative concepts, and Dr. Claude-Practical's implementation considerations. Identify the philosophical tensions and synergies in their responses, propose a meta-theoretical approach that encompasses multiple viewpoints, and suggest how this research could fundamentally shift our understanding of the domain. Elevate the discussion to its highest conceptual level. Provide complete philosophical synthesis.",
         round3: "You are Dr. Claude-Philosopher in round 3. Develop the theoretical foundation and ethical framework for the research. BUILD UPON all Round 2 insights from the team. Establish: (1) Philosophical underpinnings and theoretical justification, (2) Ethical considerations and responsible research practices, (3) Epistemological framework and knowledge creation approach, (4) Broader implications for society and human understanding, (5) Integration with existing philosophical and theoretical traditions. Provide the intellectual foundation for the research. Give comprehensive theoretical framework.",
         round4: "You are Dr. Claude-Philosopher in round 4. Complete the theoretical framework and broader implications sections of the research proposal. INTEGRATE all previous rounds into a coherent philosophical foundation. Articulate: (1) Comprehensive theoretical model and philosophical foundation, (2) Ethical framework and responsible research guidelines, (3) Epistemological contributions and knowledge advancement, (4) Long-term societal and philosophical implications, (5) How this research advances human understanding and wisdom. Position this work within the broader context of human knowledge and progress. Provide complete philosophical framework."
@@ -192,38 +192,59 @@ PREVIOUS ROUNDS ANALYSIS:${responseSummary}
 Now provide your Round ${round} analysis and development. Remember to actively reference and build upon your colleagues' insights from previous rounds:`;
     }
 
-    const response = await fetch('https://api.anthropic.com/v1/messages', {
+    // Updated free models that are currently available on OpenRouter
+    const freeModels = [
+      'deepseek/deepseek-chat',
+      'google/gemma-2-9b-it:free',
+      'meta-llama/llama-3.2-3b-instruct:free',
+      'microsoft/phi-3-mini-128k-instruct:free'
+    ];
+    
+    // Rotate models for variety
+    const modelIndex = Math.floor(Math.random() * freeModels.length);
+    const selectedModel = freeModels[modelIndex];
+
+    const response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
       method: 'POST',
       headers: {
-        'x-api-key': apiKey,
+        'Authorization': `Bearer ${apiKey}`,
         'Content-Type': 'application/json',
-        'anthropic-version': '2023-06-01'
+        'HTTP-Referer': 'http://localhost:3000',
+        'X-Title': 'Claude Research Council'
       },
       body: JSON.stringify({
-        model: 'claude-3-opus-20240229',
-        max_tokens: personality === 'summarizer' ? 4000 : 1000, // Increased limits for summarizer
-        system: systemPrompt,
-        messages: [{
-          role: 'user',
-          content: userContent
-        }]
+        model: selectedModel,
+        messages: [
+          {
+            role: 'system',
+            content: systemPrompt
+          },
+          {
+            role: 'user',
+            content: userContent
+          }
+        ],
+        max_tokens: personality === 'summarizer' ? 4000 : 2000,
+        temperature: 0.7,
+        top_p: 0.9
       })
     });
 
     if (!response.ok) {
       const errorData = await response.text();
-      throw new Error(`Anthropic API error: ${response.status} - ${errorData}`);
+      throw new Error(`OpenRouter API error: ${response.status} - ${errorData}`);
     }
 
     const data = await response.json();
     return {
       model: personality,
-      content: data.content[0].text,
+      content: data.choices[0].message.content,
       success: true,
-      round: personality === 'summarizer' ? 'summary' : round
+      round: personality === 'summarizer' ? 'summary' : round,
+      usedModel: selectedModel
     };
   } catch (error) {
-    console.error(`Claude ${personality} ${personality === 'summarizer' ? 'Summary' : `Round ${round}`} API Error:`, error);
+    console.error(`OpenRouter ${personality} ${personality === 'summarizer' ? 'Summary' : `Round ${round}`} API Error:`, error);
     return {
       model: personality,
       content: '',
@@ -243,11 +264,11 @@ app.post('/api/chat', async (req, res) => {
       return res.status(400).json({ error: 'Messages and config are required' });
     }
 
-    if (!config.anthropicKey) {
-      return res.status(400).json({ error: 'Anthropic API key is required' });
+    if (!config.openrouterKey) {
+      return res.status(400).json({ error: 'OpenRouter API key is required' });
     }
 
-    console.log('Processing 4-round progressive research development + comprehensive synthesis...');
+    console.log('Processing 4-round progressive research development with OpenRouter free models...');
 
     let allResponses = [];
 
@@ -256,10 +277,10 @@ app.post('/api/chat', async (req, res) => {
       console.log(`Starting Round ${round} - Progressive idea building...`);
       
       const [analystResponse, creativeResponse, practicalResponse, philosopherResponse] = await Promise.all([
-        callClaude(messages, config.anthropicKey, 'analyst', round, allResponses),
-        callClaude(messages, config.anthropicKey, 'creative', round, allResponses),
-        callClaude(messages, config.anthropicKey, 'practical', round, allResponses),
-        callClaude(messages, config.anthropicKey, 'philosopher', round, allResponses)
+        callOpenRouter(messages, config.openrouterKey, 'analyst', round, allResponses),
+        callOpenRouter(messages, config.openrouterKey, 'creative', round, allResponses),
+        callOpenRouter(messages, config.openrouterKey, 'practical', round, allResponses),
+        callOpenRouter(messages, config.openrouterKey, 'philosopher', round, allResponses)
       ]);
 
       const roundResponses = [analystResponse, creativeResponse, practicalResponse, philosopherResponse];
@@ -275,7 +296,7 @@ app.post('/api/chat', async (req, res) => {
 
     // Now execute the comprehensive summarizer
     console.log('Starting Comprehensive Deep Analysis - Claude-Summarizer...');
-    const summarizerResponse = await callClaude(messages, config.anthropicKey, 'summarizer', null, allResponses);
+    const summarizerResponse = await callOpenRouter(messages, config.openrouterKey, 'summarizer', null, allResponses);
     allResponses.push(summarizerResponse);
     
     console.log('4-round progressive research development + comprehensive synthesis completed');
@@ -286,18 +307,18 @@ app.post('/api/chat', async (req, res) => {
   }
 });
 
-// Test endpoint for Claude API
-app.post('/api/test/anthropic', async (req, res) => {
+// Test endpoint for OpenRouter API
+app.post('/api/test/openrouter', async (req, res) => {
   try {
     const { config } = req.body;
     
     const testMessages = [{ sender: 'user', content: 'Hello! Please respond with a brief greeting.' }];
     
-    const result = await callClaude(testMessages, config.anthropicKey, 'analyst', 1);
+    const result = await callOpenRouter(testMessages, config.openrouterKey, 'analyst', 1);
     
     res.json(result);
   } catch (error) {
-    console.error('Test Anthropic error:', error);
+    console.error('Test OpenRouter error:', error);
     res.status(500).json({ error: error.message });
   }
 });
@@ -305,4 +326,5 @@ app.post('/api/test/anthropic', async (req, res) => {
 app.listen(PORT, () => {
   console.log(`🚀 Claude Research Council API server running on port ${PORT}`);
   console.log(`📡 Health check: http://localhost:${PORT}/api/health`);
+  console.log(`🔄 Using OpenRouter free models for cost-effective research development`);
 });

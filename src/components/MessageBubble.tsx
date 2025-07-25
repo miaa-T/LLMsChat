@@ -1,5 +1,5 @@
 import React from 'react';
-import { User, Loader, BarChart3, Palette, Wrench, BookOpen, FileText } from 'lucide-react';
+import { Bot, User, Loader, BarChart3, Palette, Wrench, BookOpen, FileText } from 'lucide-react';
 import { Message } from '../types';
 
 interface MessageBubbleProps {
@@ -33,45 +33,42 @@ const modelIcons = {
   user: User
 } as const;
 
-const roundLabels: Record<number | string, string> = {
+const roundLabels = {
   1: 'Initial Analysis',
   2: 'Synthesis & Cross-Pollination',
   3: 'Framework Development', 
   4: 'Complete Research Proposal',
   'summary': 'Comprehensive Deep Analysis'
-};
+} as const;
 
-const roundDescriptions: Record<number | string, string> = {
+const roundDescriptions = {
   1: 'Core perspectives & foundational insights',
   2: 'Building on colleagues\' insights to develop novel directions',
   3: 'Detailed methodologies integrating all previous insights',
   4: 'Publication-ready proposal synthesizing all rounds',
-  'summary': 'Deep analytical thinking and comprehensive synthesis of entire session'
-};
+  'summary': 'Deep analysis and synthesis of entire research development session'
+} as const;
 
 export const MessageBubble: React.FC<MessageBubbleProps> = ({ message }) => {
   const isUser = message.sender === 'user';
-  const isSummarizer = message.sender === 'summarizer';
   const colorClass = modelColors[message.sender];
   const modelName = modelNames[message.sender];
   const IconComponent = modelIcons[message.sender];
 
   const getRoundColor = (round: number | string) => {
-    if (round === 'summary') {
-      return 'bg-amber-100 text-amber-700 border-amber-200';
-    }
-    const colors: Record<number, string> = {
+    const colors = {
       1: 'bg-blue-100 text-blue-700 border-blue-200',
       2: 'bg-green-100 text-green-700 border-green-200', 
       3: 'bg-purple-100 text-purple-700 border-purple-200',
-      4: 'bg-red-100 text-red-700 border-red-200'
-    };
-    return colors[round as number] || 'bg-gray-100 text-gray-700';
+      4: 'bg-red-100 text-red-700 border-red-200',
+      'summary': 'bg-amber-100 text-amber-700 border-amber-200'
+    } as const;
+    return colors[round as keyof typeof colors] || 'bg-gray-100 text-gray-700';
   };
 
   return (
     <div className={`flex ${isUser ? 'justify-end' : 'justify-start'} mb-6`}>
-      <div className={`${isSummarizer ? 'max-w-full' : 'max-w-5xl'} ${isUser ? 'order-2' : 'order-1'}`}>
+      <div className={`max-w-5xl ${isUser ? 'order-2' : 'order-1'}`}>
         <div className="flex items-center gap-2 mb-2">
           {!isUser && (
             <div className={`p-1.5 rounded-lg ${colorClass}`}>
@@ -83,10 +80,10 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({ message }) => {
             <div className={`px-3 py-1 rounded-full border text-xs font-medium ${getRoundColor(message.round)}`}>
               <div className="flex items-center gap-1">
                 <span className="font-bold">
-                  {message.round === 'summary' ? 'Final Analysis' : `Round ${message.round}`}
+                  {message.round === 'summary' ? 'Summary' : `Round ${message.round}`}
                 </span>
                 <span className="hidden sm:inline">
-                  • {roundLabels[message.round]}
+                  • {roundLabels[message.round as keyof typeof roundLabels]}
                 </span>
               </div>
             </div>
@@ -103,7 +100,7 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({ message }) => {
         
         {message.round && !isUser && (
           <div className="mb-3 text-xs text-gray-600 italic bg-gray-50 p-2 rounded-lg">
-            <strong>Focus:</strong> {roundDescriptions[message.round]}
+            <strong>Focus:</strong> {roundDescriptions[message.round as keyof typeof roundDescriptions]}
             {message.round !== 'summary' && typeof message.round === 'number' && message.round > 1 && (
               <div className="mt-1 text-blue-600">
                 <strong>Building on:</strong> Previous insights from all team members
@@ -124,7 +121,6 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({ message }) => {
               ? 'bg-gray-600 text-white rounded-br-md' 
               : `bg-white border-2 ${colorClass.split(' ')[1]} rounded-bl-md`
             }
-            ${isSummarizer ? 'border-4 border-amber-300 bg-gradient-to-br from-amber-50 to-orange-50' : ''}
           `}
         >
           {message.isLoading ? (
@@ -139,22 +135,9 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({ message }) => {
               </span>
             </div>
           ) : (
-            <div className={`text-sm leading-relaxed ${isUser ? 'text-white' : isSummarizer ? 'text-amber-900' : 'text-gray-800'}`}>
+            <div className={`text-sm leading-relaxed ${isUser ? 'text-white' : 'text-gray-800'}`}>
               {message.content ? (
-                <div className="whitespace-pre-wrap break-words">
-                  {isSummarizer && (
-                    <div className="mb-4 p-3 bg-amber-100 border border-amber-300 rounded-lg">
-                      <h4 className="font-bold text-amber-800 mb-1 flex items-center gap-2">
-                        <FileText className="w-4 h-4" />
-                        Comprehensive Research Development Analysis
-                      </h4>
-                      <p className="text-xs text-amber-700">
-                        Complete synthesis and deep analysis of the entire 4-round collaborative research session
-                      </p>
-                    </div>
-                  )}
-                  {message.content}
-                </div>
+                <div className="whitespace-pre-wrap break-words">{message.content}</div>
               ) : (
                 <p className="text-red-500 italic">Unable to generate response</p>
               )}

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Settings, X, Key, TestTube, CheckCircle, XCircle, Loader, FileText, ArrowRight, Users, BookOpen } from 'lucide-react';
+import { Settings, X, Key, TestTube, CheckCircle, XCircle, Loader, FileText, ArrowRight, Users, BookOpen, Zap } from 'lucide-react';
 import { APIConfig } from '../types';
 import { LLMOrchestrator } from '../services/orchestrator';
 
@@ -40,12 +40,12 @@ export const ConfigModal: React.FC<ConfigModalProps> = ({
 
     setTestResult({
       status: result.error ? 'error' : 'success',
-      message: result.error || 'Connection successful! Ready for progressive research development + comprehensive synthesis.'
+      message: result.error || 'Connection successful! Ready for progressive research development with free OpenRouter models.'
     });
   };
 
   const renderTestButton = () => {
-    const isDisabled = !formData.anthropicKey;
+    const isDisabled = !formData.openrouterKey;
 
     return (
       <button
@@ -73,7 +73,7 @@ export const ConfigModal: React.FC<ConfigModalProps> = ({
         ) : (
           <TestTube className="w-4 h-4" />
         )}
-        Test Claude Connection
+        Test OpenRouter Connection
       </button>
     );
   };
@@ -84,10 +84,10 @@ export const ConfigModal: React.FC<ConfigModalProps> = ({
       <div className="relative bg-white rounded-2xl shadow-2xl w-full max-w-4xl mx-4 p-6 max-h-[90vh] overflow-y-auto">
         <div className="flex items-center justify-between mb-6">
           <div className="flex items-center gap-3">
-            <div className="p-2 bg-indigo-100 rounded-lg">
-              <FileText className="w-5 h-5 text-indigo-600" />
+            <div className="p-2 bg-gradient-to-r from-green-500 to-blue-500 rounded-lg">
+              <Zap className="w-5 h-5 text-white" />
             </div>
-            <h2 className="text-xl font-semibold text-gray-900">Enhanced Progressive Research Development Setup</h2>
+            <h2 className="text-xl font-semibold text-gray-900">OpenRouter Free Models Setup</h2>
           </div>
           <button
             onClick={onClose}
@@ -97,17 +97,23 @@ export const ConfigModal: React.FC<ConfigModalProps> = ({
           </button>
         </div>
 
-        <div className="mb-6 p-4 bg-indigo-50 rounded-lg">
-          <p className="text-sm text-indigo-800">
-            <strong>Setup Instructions:</strong>
-          </p>
-          <ol className="text-sm text-indigo-700 mt-2 space-y-1 list-decimal list-inside">
-            <li>Get your API key from <a href="https://console.anthropic.com/" target="_blank" rel="noopener noreferrer" className="underline">Anthropic Console</a></li>
-            <li>Copy <code>.env.example</code> to <code>.env</code></li>
-            <li>Add your API key to the <code>.env</code> file</li>
-            <li>Restart the development server</li>
-            <li>Test your connection below</li>
+        <div className="mb-6 p-4 bg-green-50 rounded-lg border border-green-200">
+          <div className="flex items-center gap-2 mb-2">
+            <Zap className="w-5 h-5 text-green-600" />
+            <p className="text-sm font-medium text-green-800">
+              <strong>Free OpenRouter Models - No Cost!</strong>
+            </p>
+          </div>
+          <ol className="text-sm text-green-700 mt-2 space-y-1 list-decimal list-inside">
+            <li>Create a free account at <a href="https://openrouter.ai/" target="_blank" rel="noopener noreferrer" className="underline font-medium">OpenRouter.ai</a></li>
+            <li>Go to <a href="https://openrouter.ai/keys" target="_blank" rel="noopener noreferrer" className="underline font-medium">API Keys</a> section</li>
+            <li>Create a new API key (no payment required for free models)</li>
+            <li>Copy your API key and paste it below</li>
+            <li>Test your connection to start using free AI models!</li>
           </ol>
+          <div className="mt-3 p-2 bg-green-100 rounded text-xs text-green-700">
+            <strong>Updated Free Models:</strong> DeepSeek Chat, Gemma 2 9B, Llama 3.2 3B, Phi-3 Mini - All completely free!
+          </div>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-6">
@@ -115,16 +121,16 @@ export const ConfigModal: React.FC<ConfigModalProps> = ({
             <label className="block text-sm font-medium text-gray-700 mb-2">
               <div className="flex items-center gap-2">
                 <Key className="w-4 h-4" />
-                Anthropic API Key
+                OpenRouter API Key (Free)
               </div>
             </label>
             <div className="space-y-2">
               <input
                 type="password"
-                value={formData.anthropicKey}
-                onChange={(e) => setFormData({ ...formData, anthropicKey: e.target.value })}
-                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
-                placeholder="sk-ant-..."
+                value={formData.openrouterKey}
+                onChange={(e) => setFormData({ ...formData, openrouterKey: e.target.value })}
+                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent"
+                placeholder="sk-or-v1-..."
               />
               <div className="flex items-center justify-between">
                 {renderTestButton()}
@@ -253,7 +259,7 @@ export const ConfigModal: React.FC<ConfigModalProps> = ({
                 <li><strong>Unlimited Analysis:</strong> No length limits for final comprehensive document</li>
                 <li><strong>Deep Thinking:</strong> Summarizer performs thorough analytical processing</li>
                 <li><strong>Standalone Document:</strong> Final synthesis stands alone as complete research</li>
-                <li><strong>Publication Quality:</strong> Ready for academic submission or grant application</li>
+                <li><strong>Free AI Models:</strong> Cost-effective research development with quality results</li>
               </ul>
             </div>
           </div>
@@ -268,7 +274,7 @@ export const ConfigModal: React.FC<ConfigModalProps> = ({
               <li>Ethical considerations and broader societal implications thoroughly addressed</li>
               <li><strong>NEW:</strong> Comprehensive deep analysis document synthesizing entire session</li>
               <li><strong>NEW:</strong> Standalone research document with unlimited detail and insights</li>
-              <li><strong>NEW:</strong> Complete synthesis capturing all important developments and conclusions</li>
+              <li><strong>FREE:</strong> All powered by free OpenRouter models - no API costs!</li>
             </ul>
           </div>
 
@@ -282,7 +288,7 @@ export const ConfigModal: React.FC<ConfigModalProps> = ({
             </button>
             <button
               type="submit"
-              className="flex-1 px-4 py-3 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors"
+              className="flex-1 px-4 py-3 bg-gradient-to-r from-green-500 to-blue-500 text-white rounded-lg hover:from-green-600 hover:to-blue-600 transition-colors"
             >
               Save Configuration
             </button>

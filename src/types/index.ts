@@ -12,8 +12,9 @@ export interface LLMResponse {
   content: string;
   error?: string;
   round?: number | string;
+  usedModel?: string;
 }
 
 export interface APIConfig {
-  anthropicKey: string;
+  openrouterKey: string;
 }

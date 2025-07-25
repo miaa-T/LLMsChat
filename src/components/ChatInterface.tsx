@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Send, Settings, FileText, Beaker, ArrowRight, BookOpen } from 'lucide-react';
+import { Send, Settings, FileText, Beaker, ArrowRight, BookOpen, Zap } from 'lucide-react';
 import { Message, APIConfig } from '../types';
 import { LLMOrchestrator } from '../services/orchestrator';
 import { MessageBubble } from './MessageBubble';
@@ -13,7 +13,7 @@ export const ChatInterface: React.FC = () => {
   const [currentRound, setCurrentRound] = useState<number | null>(null);
   const [isSummarizing, setIsSummarizing] = useState(false);
   const [config, setConfig] = useState<APIConfig>({
-    anthropicKey: ''
+    openrouterKey: ''
   });
   
   const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -28,12 +28,12 @@ export const ChatInterface: React.FC = () => {
   }, [messages]);
 
   useEffect(() => {
-    if (config.anthropicKey) {
+    if (config.openrouterKey) {
       orchestrator.current = new LLMOrchestrator(config);
     }
   }, [config]);
 
-  const isConfigured = config.anthropicKey;
+  const isConfigured = config.openrouterKey;
 
   const createLoadingMessages = (round: number): Message[] => {
     const baseId = Date.now();
@@ -193,16 +193,16 @@ export const ChatInterface: React.FC = () => {
   };
 
   return (
-    <div className="flex flex-col h-screen bg-gradient-to-br from-indigo-50 via-white to-purple-50">
+    <div className="flex flex-col h-screen bg-gradient-to-br from-green-50 via-white to-blue-50">
       {/* Header */}
       <div className="bg-white/80 backdrop-blur-sm border-b border-gray-200 p-4 flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <div className="p-2 bg-gradient-to-r from-indigo-500 to-purple-600 rounded-xl">
-            <FileText className="w-6 h-6 text-white" />
+          <div className="p-2 bg-gradient-to-r from-green-500 to-blue-500 rounded-xl">
+            <Zap className="w-6 h-6 text-white" />
           </div>
           <div>
             <h1 className="text-xl font-bold text-gray-900">Claude Research Council</h1>
-            <p className="text-sm text-gray-500">Progressive Collaborative Research Development • Full Response Display • Comprehensive Synthesis</p>
+            <p className="text-sm text-gray-500">Progressive Research Development • Free OpenRouter Models • Comprehensive Synthesis</p>
           </div>
         </div>
         
@@ -239,7 +239,7 @@ export const ChatInterface: React.FC = () => {
           >
             <Settings className="w-5 h-5" />
             <span className="hidden sm:inline text-sm font-medium">
-              {isConfigured ? 'Configured' : 'Setup Required'}
+              {isConfigured ? 'Free Models Ready' : 'Setup Required'}
             </span>
           </button>
         </div>
@@ -249,14 +249,14 @@ export const ChatInterface: React.FC = () => {
       <div className="flex-1 overflow-y-auto p-4 space-y-4">
         {messages.length === 0 ? (
           <div className="flex flex-col items-center justify-center h-full text-center">
-            <div className="p-4 bg-gradient-to-r from-indigo-500 to-purple-600 rounded-2xl mb-4">
-              <FileText className="w-12 h-12 text-white" />
+            <div className="p-4 bg-gradient-to-r from-green-500 to-blue-500 rounded-2xl mb-4">
+              <Zap className="w-12 h-12 text-white" />
             </div>
-            <h2 className="text-2xl font-bold text-gray-900 mb-2">Progressive Research Development System</h2>
+            <h2 className="text-2xl font-bold text-gray-900 mb-2">Free Progressive Research Development</h2>
             <p className="text-gray-600 mb-6 max-w-4xl">
-              Present a research question and watch four expert Claude researchers engage in a comprehensive 4-round collaborative development process, 
-              followed by a dedicated Claude-Summarizer that performs deep analysis and creates a complete synthesis of the entire session.
-              {!isConfigured && " Configure your Anthropic API key first to get started."}
+              Present a research question and watch four expert AI researchers engage in a comprehensive 4-round collaborative development process, 
+              followed by a dedicated AI-Summarizer that performs deep analysis. <strong>Powered by free OpenRouter models - no API costs!</strong>
+              {!isConfigured && " Setup your free OpenRouter API key to get started."}
             </p>
             
             <div className="grid grid-cols-2 gap-4 mb-6 max-w-4xl">
@@ -286,16 +286,19 @@ export const ChatInterface: React.FC = () => {
               </p>
             </div>
 
-            <div className="bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-200 rounded-lg p-6 mb-6 max-w-5xl">
-              <h3 className="font-semibold text-amber-800 mb-4 text-lg">🔬 Enhanced Progressive Development Process</h3>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 text-sm text-amber-700">
+            <div className="bg-gradient-to-r from-green-50 to-blue-50 border border-green-200 rounded-lg p-6 mb-6 max-w-5xl">
+              <h3 className="font-semibold text-green-800 mb-4 text-lg flex items-center gap-2">
+                <Zap className="w-5 h-5" />
+                🆓 Free AI-Powered Research Development
+              </h3>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 text-sm text-green-700">
                 <div className="space-y-3">
                   <div className="flex items-start gap-3">
                     <div className="w-8 h-8 bg-blue-500 text-white rounded-full flex items-center justify-center text-sm font-bold">1</div>
                     <div>
                       <p className="font-semibold">Initial Analysis</p>
                       <p className="text-xs mb-1">Core perspectives & foundational insights</p>
-                      <p className="text-xs text-amber-600">Each expert provides specialized viewpoint</p>
+                      <p className="text-xs text-green-600">Each expert provides specialized viewpoint</p>
                     </div>
                   </div>
                   <div className="flex items-start gap-3">
@@ -303,7 +306,7 @@ export const ChatInterface: React.FC = () => {
                     <div>
                       <p className="font-semibold">Cross-Pollination & Synthesis</p>
                       <p className="text-xs mb-1">Building on colleagues' insights for novel directions</p>
-                      <p className="text-xs text-amber-600">Active referencing & interdisciplinary connections</p>
+                      <p className="text-xs text-green-600">Active referencing & interdisciplinary connections</p>
                     </div>
                   </div>
                   <div className="flex items-start gap-3">
@@ -311,7 +314,7 @@ export const ChatInterface: React.FC = () => {
                     <div>
                       <p className="font-semibold">Integrated Framework Development</p>
                       <p className="text-xs mb-1">Detailed methodologies integrating all insights</p>
-                      <p className="text-xs text-amber-600">Comprehensive implementation plans & validation</p>
+                      <p className="text-xs text-green-600">Comprehensive implementation plans & validation</p>
                     </div>
                   </div>
                 </div>
@@ -321,7 +324,7 @@ export const ChatInterface: React.FC = () => {
                     <div>
                       <p className="font-semibold">Complete Research Proposal</p>
                       <p className="text-xs mb-1">Publication-ready synthesis of all rounds</p>
-                      <p className="text-xs text-amber-600">Grant submission quality with full details</p>
+                      <p className="text-xs text-green-600">Grant submission quality with full details</p>
                     </div>
                   </div>
                   <div className="flex items-start gap-3">
@@ -329,23 +332,23 @@ export const ChatInterface: React.FC = () => {
                     <div>
                       <p className="font-semibold">Comprehensive Deep Analysis</p>
                       <p className="text-xs mb-1">Complete synthesis & standalone document</p>
-                      <p className="text-xs text-amber-600">Unlimited length analysis with full insights</p>
+                      <p className="text-xs text-green-600">Unlimited length analysis with full insights</p>
                     </div>
                   </div>
                 </div>
               </div>
               
-              <div className="mt-4 p-3 bg-amber-100 rounded-lg">
-                <h4 className="font-medium text-amber-800 mb-2 flex items-center gap-2">
+              <div className="mt-4 p-3 bg-green-100 rounded-lg">
+                <h4 className="font-medium text-green-800 mb-2 flex items-center gap-2">
                   <ArrowRight className="w-4 h-4" />
-                  Enhanced Features
+                  Free Model Features
                 </h4>
-                <ul className="text-xs text-amber-700 space-y-1 list-disc list-inside">
+                <ul className="text-xs text-green-700 space-y-1 list-disc list-inside">
+                  <li><strong>Zero Cost:</strong> Powered by free OpenRouter models (DeepSeek, Gemma 2, Llama 3.2, Phi-3)</li>
                   <li><strong>Progressive Idea Building:</strong> Each round builds on insights from previous rounds</li>
                   <li><strong>Active Cross-Referencing:</strong> Researchers explicitly reference colleagues' contributions</li>
                   <li><strong>Full Response Display:</strong> Complete thoughts displayed regardless of length</li>
                   <li><strong>Comprehensive Synthesis:</strong> Dedicated summarizer creates complete analysis</li>
-                  <li><strong>Unlimited Analysis:</strong> No length limits for final comprehensive document</li>
                   <li><strong>Publication Quality:</strong> Final output ready for academic submission</li>
                 </ul>
               </div>
@@ -354,9 +357,9 @@ export const ChatInterface: React.FC = () => {
             {!isConfigured && (
               <button
                 onClick={() => setIsConfigOpen(true)}
-                className="px-6 py-3 bg-indigo-600 text-white rounded-xl hover:bg-indigo-700 transition-colors font-medium"
+                className="px-6 py-3 bg-gradient-to-r from-green-500 to-blue-500 text-white rounded-xl hover:from-green-600 hover:to-blue-600 transition-colors font-medium"
               >
-                Setup API Key
+                Setup Free API Key
               </button>
             )}
           </div>
@@ -378,17 +381,17 @@ export const ChatInterface: React.FC = () => {
               value={inputValue}
               onChange={(e) => setInputValue(e.target.value)}
               onKeyPress={handleKeyPress}
-              placeholder={isConfigured ? "Present your research question for progressive collaborative development + comprehensive synthesis..." : "Configure API key first..."}
+              placeholder={isConfigured ? "Present your research question for free AI-powered progressive development + comprehensive synthesis..." : "Setup free OpenRouter API key first..."}
               disabled={!isConfigured || isLoading}
               rows={1}
-              className="w-full px-4 py-3 pr-12 border border-gray-300 rounded-2xl focus:ring-2 focus:ring-indigo-500 focus:border-transparent resize-none disabled:bg-gray-100 disabled:cursor-not-allowed"
+              className="w-full px-4 py-3 pr-12 border border-gray-300 rounded-2xl focus:ring-2 focus:ring-green-500 focus:border-transparent resize-none disabled:bg-gray-100 disabled:cursor-not-allowed"
               style={{ minHeight: '48px', maxHeight: '120px' }}
             />
           </div>
           <button
             onClick={handleSendMessage}
             disabled={!inputValue.trim() || !isConfigured || isLoading}
-            className="px-6 py-3 bg-indigo-600 text-white rounded-2xl hover:bg-indigo-700 disabled:bg-gray-400 disabled:cursor-not-allowed transition-colors flex items-center gap-2 font-medium"
+            className="px-6 py-3 bg-gradient-to-r from-green-500 to-blue-500 text-white rounded-2xl hover:from-green-600 hover:to-blue-600 disabled:bg-gray-400 disabled:cursor-not-allowed transition-colors flex items-center gap-2 font-medium"
           >
             <Send className="w-5 h-5" />
             <span className="hidden sm:inline">
