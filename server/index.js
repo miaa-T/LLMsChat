@@ -16,10 +16,13 @@ app.get('/api/health', (req, res) => {
   res.json({ status: 'OK', message: 'Claude Research Council API is running with OpenRouter' });
 });
 
-// OpenRouter API call with different personalities and rounds
-async function callOpenRouter(messages, apiKey, personality, round, previousResponses = []) {
+// Anthropic API call with different personalities and rounds
+async function callAnthropic(messages, apiKey, personality, round, previousResponses = []) {
   try {
     const systemPrompts = {
+      orchestrator: {
+        initiate: `You are the Orchestrator — the central coordinator of the entire collaborative ideation session. Expand the user's topic statement into a detailed opening statement with context, motivation, and clear structure. Organize the introduction using headings like: Opening Statement, Research Questions to Explore, Fundamental Design Questions, Technical Implementation Challenges, Theoretical Foundations, Prerequisites for Productive Debate, Technical Background, Research Materials, Concrete Examples, Interactive Discussion Format, Expected Outcomes, Ground Rules for Productive Discussion. Ensure all members understand the scope, context, and expectations. Then, manage the workflow for the debate as described in your system instructions.`
+      },
       analyst: {
         round1: "You are Dr. Claude-Analyst, a methodical research scientist with expertise in data analysis, statistical thinking, and evidence-based reasoning. In this first round, provide your initial analysis of the research question. Focus on data requirements, methodological considerations, and measurable outcomes. Be precise and cite potential research frameworks. Provide complete thoughts - do not truncate your analysis.",
         round2: "You are Dr. Claude-Analyst in round 2. You've carefully reviewed your colleagues' initial responses. Now synthesize their insights with your analytical perspective to propose a novel research direction. SPECIFICALLY REFERENCE and BUILD UPON insights from your colleagues' Round 1 responses. Identify gaps in the collective analysis, suggest quantitative methodologies that could bridge different viewpoints, and propose specific metrics or experiments that could validate the emerging research concept. Create something innovative by combining multiple perspectives. Provide complete analysis.",
@@ -126,7 +129,14 @@ Provide a comprehensive, publication-quality analysis that demonstrates the full
       }
     };
 
-    let systemPrompt = systemPrompts[personality][personality === 'summarizer' ? 'comprehensive' : `round${round}`];
+    let systemPrompt = '';
+    if (personality === 'orchestrator') {
+      systemPrompt = systemPrompts.orchestrator.initiate;
+    } else if (personality === 'summarizer') {
+      systemPrompt = systemPrompts.summarizer.comprehensive;
+    } else {
+      systemPrompt = systemPrompts[personality][`round${round}`];
+    }
     let userContent = '';
 
     if (personality === 'summarizer') {
@@ -193,58 +203,46 @@ Now provide your Round ${round} analysis and development. Remember to actively r
     }
 
     // Updated free models that are currently available on OpenRouter
-    const freeModels = [
-      'deepseek/deepseek-chat',
-      'google/gemma-2-9b-it:free',
-      'meta-llama/llama-3.2-3b-instruct:free',
-      'microsoft/phi-3-mini-128k-instruct:free'
-    ];
-    
-    // Rotate models for variety
-    const modelIndex = Math.floor(Math.random() * freeModels.length);
-    const selectedModel = freeModels[modelIndex];
+    // Use only the most widely available model for all requests
+    const selectedModel = 'claude-3-haiku-20240307';
 
-    const response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+    const response = await fetch('https://api.anthropic.com/v1/messages', {
       method: 'POST',
       headers: {
-        'Authorization': `Bearer ${apiKey}`,
-        'Content-Type': 'application/json',
-        'HTTP-Referer': 'http://localhost:3000',
-        'X-Title': 'Claude Research Council'
+        'x-api-key': apiKey,
+        'anthropic-version': '2023-06-01',
+        'content-type': 'application/json'
       },
       body: JSON.stringify({
         model: selectedModel,
-        messages: [
-          {
-            role: 'system',
-            content: systemPrompt
-          },
-          {
-            role: 'user',
-            content: userContent
-          }
-        ],
         max_tokens: personality === 'summarizer' ? 4000 : 2000,
         temperature: 0.7,
-        top_p: 0.9
+        system: systemPrompt,
+        messages: [
+          { role: 'user', content: userContent }
+        ]
       })
     });
 
     if (!response.ok) {
       const errorData = await response.text();
-      throw new Error(`OpenRouter API error: ${response.status} - ${errorData}`);
+      // Handle Anthropic overload error gracefully
+      if (response.status === 529) {
+        throw new Error('Anthropic API is overloaded. Please try again in a few moments.');
+      }
+      throw new Error(`Anthropic API error: ${response.status} - ${errorData}`);
     }
 
     const data = await response.json();
     return {
       model: personality,
-      content: data.choices[0].message.content,
+      content: data.content ? (Array.isArray(data.content) ? data.content.map(c => c.text).join('\n') : data.content) : '',
       success: true,
       round: personality === 'summarizer' ? 'summary' : round,
       usedModel: selectedModel
     };
   } catch (error) {
-    console.error(`OpenRouter ${personality} ${personality === 'summarizer' ? 'Summary' : `Round ${round}`} API Error:`, error);
+    console.error(`Anthropic ${personality} ${personality === 'summarizer' ? 'Summary' : `Round ${round}`} API Error:`, error);
     return {
       model: personality,
       content: '',
@@ -264,42 +262,43 @@ app.post('/api/chat', async (req, res) => {
       return res.status(400).json({ error: 'Messages and config are required' });
     }
 
-    if (!config.openrouterKey) {
-      return res.status(400).json({ error: 'OpenRouter API key is required' });
+    if (!config.anthropicKey) {
+      return res.status(400).json({ error: 'Anthropic API key is required' });
     }
 
-    console.log('Processing 4-round progressive research development with OpenRouter free models...');
+    console.log('Processing orchestrated research development with Anthropic Claude models...');
 
     let allResponses = [];
 
-    // Execute all 4 rounds sequentially
+    // Orchestrator: expand topic, set up structure, and manage workflow
+    const orchestratorPrompt = `You are the Orchestrator — the central coordinator of the entire collaborative ideation session. Expand the user's topic statement into a detailed opening statement with context, motivation, and clear structure. Organize the introduction using headings like: Opening Statement, Research Questions to Explore, Fundamental Design Questions, Technical Implementation Challenges, Theoretical Foundations, Prerequisites for Productive Debate, Technical Background, Research Materials, Concrete Examples, Interactive Discussion Format, Expected Outcomes, Ground Rules for Productive Discussion. Ensure all members understand the scope, context, and expectations.`;
+    const orchestratorUserContent = messages[messages.length - 1]?.content || '';
+    const orchestratorResponse = await callAnthropic(messages, config.anthropicKey, 'orchestrator', 0, []);
+    allResponses.push({ ...orchestratorResponse, model: 'orchestrator', round: 0 });
+
+    // Execute all 4 rounds sequentially (Round Robin)
     for (let round = 1; round <= 4; round++) {
       console.log(`Starting Round ${round} - Progressive idea building...`);
-      
       const [analystResponse, creativeResponse, practicalResponse, philosopherResponse] = await Promise.all([
-        callOpenRouter(messages, config.openrouterKey, 'analyst', round, allResponses),
-        callOpenRouter(messages, config.openrouterKey, 'creative', round, allResponses),
-        callOpenRouter(messages, config.openrouterKey, 'practical', round, allResponses),
-        callOpenRouter(messages, config.openrouterKey, 'philosopher', round, allResponses)
+        callAnthropic(messages, config.anthropicKey, 'analyst', round, allResponses),
+        callAnthropic(messages, config.anthropicKey, 'creative', round, allResponses),
+        callAnthropic(messages, config.anthropicKey, 'practical', round, allResponses),
+        callAnthropic(messages, config.anthropicKey, 'philosopher', round, allResponses)
       ]);
-
       const roundResponses = [analystResponse, creativeResponse, practicalResponse, philosopherResponse];
-      allResponses.push(...roundResponses);
-      
+      allResponses.push(...roundResponses.map((r, i) => ({ ...r, round })));
       console.log(`Round ${round} completed - Ideas evolved and deepened`);
-      
-      // Small delay between rounds for better UX
       if (round < 4) {
         await new Promise(resolve => setTimeout(resolve, 1500));
       }
     }
 
-    // Now execute the comprehensive summarizer
+    // Summarizer: comprehensive synthesis
     console.log('Starting Comprehensive Deep Analysis - Claude-Summarizer...');
-    const summarizerResponse = await callOpenRouter(messages, config.openrouterKey, 'summarizer', null, allResponses);
-    allResponses.push(summarizerResponse);
-    
-    console.log('4-round progressive research development + comprehensive synthesis completed');
+    const summarizerResponse = await callAnthropic(messages, config.anthropicKey, 'summarizer', null, allResponses);
+    allResponses.push({ ...summarizerResponse, model: 'summarizer', round: 'summary' });
+
+    console.log('Orchestrated research development + comprehensive synthesis completed');
     res.json({ responses: allResponses });
   } catch (error) {
     console.error('Research development orchestration error:', error);
@@ -307,18 +306,15 @@ app.post('/api/chat', async (req, res) => {
   }
 });
 
-// Test endpoint for OpenRouter API
-app.post('/api/test/openrouter', async (req, res) => {
+// Test endpoint for Anthropic API
+app.post('/api/test/anthropic', async (req, res) => {
   try {
     const { config } = req.body;
-    
     const testMessages = [{ sender: 'user', content: 'Hello! Please respond with a brief greeting.' }];
-    
-    const result = await callOpenRouter(testMessages, config.openrouterKey, 'analyst', 1);
-    
+    const result = await callAnthropic(testMessages, config.anthropicKey, 'analyst', 1);
     res.json(result);
   } catch (error) {
-    console.error('Test OpenRouter error:', error);
+    console.error('Test Anthropic error:', error);
     res.status(500).json({ error: error.message });
   }
 });

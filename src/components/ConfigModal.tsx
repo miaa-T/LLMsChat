@@ -40,12 +40,12 @@ export const ConfigModal: React.FC<ConfigModalProps> = ({
 
     setTestResult({
       status: result.error ? 'error' : 'success',
-      message: result.error || 'Connection successful! Ready for progressive research development with free OpenRouter models.'
+      message: result.error || 'Connection successful! Ready for advanced research development with Anthropic Claude models.'
     });
   };
 
   const renderTestButton = () => {
-    const isDisabled = !formData.openrouterKey;
+    const isDisabled = !formData.anthropicKey;
 
     return (
       <button
@@ -73,7 +73,7 @@ export const ConfigModal: React.FC<ConfigModalProps> = ({
         ) : (
           <TestTube className="w-4 h-4" />
         )}
-        Test OpenRouter Connection
+        Test Anthropic Connection
       </button>
     );
   };
@@ -87,7 +87,7 @@ export const ConfigModal: React.FC<ConfigModalProps> = ({
             <div className="p-2 bg-gradient-to-r from-green-500 to-blue-500 rounded-lg">
               <Zap className="w-5 h-5 text-white" />
             </div>
-            <h2 className="text-xl font-semibold text-gray-900">OpenRouter Free Models Setup</h2>
+            <h2 className="text-xl font-semibold text-gray-900">Anthropic Claude API Setup</h2>
           </div>
           <button
             onClick={onClose}
@@ -97,22 +97,22 @@ export const ConfigModal: React.FC<ConfigModalProps> = ({
           </button>
         </div>
 
-        <div className="mb-6 p-4 bg-green-50 rounded-lg border border-green-200">
+        <div className="mb-6 p-4 bg-blue-50 rounded-lg border border-blue-200">
           <div className="flex items-center gap-2 mb-2">
-            <Zap className="w-5 h-5 text-green-600" />
-            <p className="text-sm font-medium text-green-800">
-              <strong>Free OpenRouter Models - No Cost!</strong>
+            <Zap className="w-5 h-5 text-blue-600" />
+            <p className="text-sm font-medium text-blue-800">
+              <strong>Anthropic Claude API</strong>
             </p>
           </div>
-          <ol className="text-sm text-green-700 mt-2 space-y-1 list-decimal list-inside">
-            <li>Create a free account at <a href="https://openrouter.ai/" target="_blank" rel="noopener noreferrer" className="underline font-medium">OpenRouter.ai</a></li>
-            <li>Go to <a href="https://openrouter.ai/keys" target="_blank" rel="noopener noreferrer" className="underline font-medium">API Keys</a> section</li>
-            <li>Create a new API key (no payment required for free models)</li>
+          <ol className="text-sm text-blue-700 mt-2 space-y-1 list-decimal list-inside">
+            <li>Create an account at <a href="https://console.anthropic.com/" target="_blank" rel="noopener noreferrer" className="underline font-medium">Anthropic Console</a></li>
+            <li>Go to <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener noreferrer" className="underline font-medium">API Keys</a> section</li>
+            <li>Create a new API key</li>
             <li>Copy your API key and paste it below</li>
-            <li>Test your connection to start using free AI models!</li>
+            <li>Test your connection to start using Claude models!</li>
           </ol>
-          <div className="mt-3 p-2 bg-green-100 rounded text-xs text-green-700">
-            <strong>Updated Free Models:</strong> DeepSeek Chat, Gemma 2 9B, Llama 3.2 3B, Phi-3 Mini - All completely free!
+          <div className="mt-3 p-2 bg-blue-100 rounded text-xs text-blue-700">
+            <strong>Available Models:</strong> Claude 3 Opus, Sonnet, Haiku, and more.
           </div>
         </div>
 
@@ -121,16 +121,16 @@ export const ConfigModal: React.FC<ConfigModalProps> = ({
             <label className="block text-sm font-medium text-gray-700 mb-2">
               <div className="flex items-center gap-2">
                 <Key className="w-4 h-4" />
-                OpenRouter API Key (Free)
+                Anthropic API Key
               </div>
             </label>
             <div className="space-y-2">
               <input
                 type="password"
-                value={formData.openrouterKey}
-                onChange={(e) => setFormData({ ...formData, openrouterKey: e.target.value })}
-                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent"
-                placeholder="sk-or-v1-..."
+                value={formData.anthropicKey}
+                onChange={(e) => setFormData({ ...formData, anthropicKey: e.target.value })}
+                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                placeholder="sk-ant-api-..."
               />
               <div className="flex items-center justify-between">
                 {renderTestButton()}
@@ -274,7 +274,7 @@ export const ConfigModal: React.FC<ConfigModalProps> = ({
               <li>Ethical considerations and broader societal implications thoroughly addressed</li>
               <li><strong>NEW:</strong> Comprehensive deep analysis document synthesizing entire session</li>
               <li><strong>NEW:</strong> Standalone research document with unlimited detail and insights</li>
-              <li><strong>FREE:</strong> All powered by free OpenRouter models - no API costs!</li>
+              <li><strong>Advanced AI:</strong> Powered by Anthropic Claude models (Opus, Sonnet, Haiku)</li>
             </ul>
           </div>
 

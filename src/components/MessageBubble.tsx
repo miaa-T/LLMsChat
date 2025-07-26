@@ -7,6 +7,7 @@ interface MessageBubbleProps {
 }
 
 const modelColors = {
+  orchestrator: 'bg-cyan-500 border-cyan-200',
   analyst: 'bg-blue-500 border-blue-200',
   creative: 'bg-pink-500 border-pink-200', 
   practical: 'bg-green-500 border-green-200',
@@ -16,6 +17,7 @@ const modelColors = {
 } as const;
 
 const modelNames = {
+  orchestrator: 'Orchestrator',
   analyst: 'Dr. Claude-Analyst',
   creative: 'Dr. Claude-Creative',
   practical: 'Dr. Claude-Practical',
@@ -25,6 +27,7 @@ const modelNames = {
 } as const;
 
 const modelIcons = {
+  orchestrator: Bot,
   analyst: BarChart3,
   creative: Palette,
   practical: Wrench,
@@ -136,7 +139,7 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({ message }) => {
             </div>
           ) : (
             <div className={`text-sm leading-relaxed ${isUser ? 'text-white' : 'text-gray-800'}`}>
-              {message.content ? (
+              {typeof message.content === 'string' && message.content.trim() ? (
                 <div className="whitespace-pre-wrap break-words">{message.content}</div>
               ) : (
                 <p className="text-red-500 italic">Unable to generate response</p>

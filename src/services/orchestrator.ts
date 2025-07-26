@@ -65,7 +65,7 @@ export class LLMOrchestrator {
 
   async testConnection(): Promise<LLMResponse> {
     try {
-      const response = await fetch(`${this.baseURL}/test/openrouter`, {
+      const response = await fetch(`${this.baseURL}/test/anthropic`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -83,7 +83,7 @@ export class LLMOrchestrator {
       return await response.json();
     } catch (error) {
       return {
-        model: 'openrouter',
+        model: 'anthropic',
         content: '',
         error: error instanceof Error ? error.message : 'Unknown error'
       };

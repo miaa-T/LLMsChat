@@ -1,7 +1,7 @@
 export interface Message {
   id: string;
   content: string;
-  sender: 'user' | 'analyst' | 'creative' | 'practical' | 'philosopher' | 'summarizer';
+  sender: 'user' | 'analyst' | 'creative' | 'practical' | 'philosopher' | 'summarizer' | 'orchestrator';
   timestamp: Date;
   isLoading?: boolean;
   round?: number | string;
@@ -16,5 +16,5 @@ export interface LLMResponse {
 }
 
 export interface APIConfig {
-  openrouterKey: string;
+  anthropicKey: string;
 }

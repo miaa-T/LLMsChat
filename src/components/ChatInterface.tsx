@@ -13,7 +13,7 @@ export const ChatInterface: React.FC = () => {
   const [currentRound, setCurrentRound] = useState<number | null>(null);
   const [isSummarizing, setIsSummarizing] = useState(false);
   const [config, setConfig] = useState<APIConfig>({
-    openrouterKey: ''
+    anthropicKey: ''
   });
   
   const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -28,12 +28,23 @@ export const ChatInterface: React.FC = () => {
   }, [messages]);
 
   useEffect(() => {
-    if (config.openrouterKey) {
+    if (config.anthropicKey) {
       orchestrator.current = new LLMOrchestrator(config);
     }
   }, [config]);
 
-  const isConfigured = config.openrouterKey;
+  const isConfigured = config.anthropicKey;
+
+  const createOrchestratorLoadingMessage = (): Message => {
+    return {
+      id: `${Date.now()}-orchestrator`,
+      content: '',
+      sender: 'orchestrator',
+      timestamp: new Date(),
+      isLoading: true,
+      round: 0
+    };
+  };
 
   const createLoadingMessages = (round: number): Message[] => {
     const baseId = Date.now();
@@ -94,8 +105,9 @@ export const ChatInterface: React.FC = () => {
       timestamp: new Date()
     };
 
-    // Create loading messages for all 4 rounds + summarizer
+    // Create loading messages for orchestrator, all 4 rounds, and summarizer
     const allLoadingMessages = [
+      createOrchestratorLoadingMessage(),
       ...createLoadingMessages(1),
       ...createLoadingMessages(2),
       ...createLoadingMessages(3),
@@ -110,18 +122,34 @@ export const ChatInterface: React.FC = () => {
 
     try {
       const responses = await orchestrator.current!.orchestrateConversation([...messages, userMessage]);
-      
+
+      // Handle orchestrator response first
+      const orchestratorResponse = responses.find(r => r.model === 'orchestrator');
+      if (orchestratorResponse) {
+        setMessages(prev => {
+          let updated = [...prev];
+          const orchestratorIndex = updated.findIndex(msg =>
+            msg.isLoading && msg.round === 0 && msg.sender === 'orchestrator'
+          );
+          if (orchestratorIndex !== -1) {
+            updated[orchestratorIndex] = {
+              ...updated[orchestratorIndex],
+              content: orchestratorResponse.error || orchestratorResponse.content,
+              isLoading: false
+            };
+          }
+          return updated;
+        });
+      }
+
       // Process responses round by round with visual feedback
       for (let round = 1; round <= 4; round++) {
         setCurrentRound(round);
-        
         const roundResponses = responses.filter(r => r.round === round);
-        
-        // Update messages for current round
         setMessages(prev => {
           let updated = [...prev];
           roundResponses.forEach((response) => {
-            const loadingMsgIndex = updated.findIndex(msg => 
+            const loadingMsgIndex = updated.findIndex(msg =>
               msg.isLoading && msg.round === round && msg.sender === response.model
             );
             if (loadingMsgIndex !== -1) {
@@ -134,8 +162,6 @@ export const ChatInterface: React.FC = () => {
           });
           return updated;
         });
-        
-        // Delay between rounds for better UX (except for the last round)
         if (round < 4) {
           await new Promise(resolve => setTimeout(resolve, 2000));
         }
@@ -144,12 +170,11 @@ export const ChatInterface: React.FC = () => {
       // Now handle the summarizer
       setCurrentRound(null);
       setIsSummarizing(true);
-      
       const summarizerResponse = responses.find(r => r.round === 'summary');
       if (summarizerResponse) {
         setMessages(prev => {
           let updated = [...prev];
-          const summarizerIndex = updated.findIndex(msg => 
+          const summarizerIndex = updated.findIndex(msg =>
             msg.isLoading && msg.round === 'summary' && msg.sender === 'summarizer'
           );
           if (summarizerIndex !== -1) {
