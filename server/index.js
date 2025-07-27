@@ -31,10 +31,20 @@ import dotenv from 'dotenv';
 dotenv.config();
 
 const app = express();
+app.use(cors());
+app.use(express.json());
 const PORT = process.env.PORT || 3001;
+
+// All routes below this line will have req.body parsed
 app.post('/api/test/openrouter', async (req, res) => {
-   try {
+  try {
+    if (!req.body || typeof req.body !== 'object') {
+      return res.status(400).json({ error: 'Missing request body' });
+    }
     const { config } = req.body;
+    if (!config || typeof config !== 'object') {
+      return res.status(400).json({ error: 'Missing or invalid config in request body' });
+    }
     // Minimal test: just check if API key is present and plausible
     if (!config.apiKey || typeof config.apiKey !== 'string' || config.apiKey.length < 10) {
       return res.status(400).json({ error: 'Invalid OpenRouter API key' });
@@ -320,10 +330,26 @@ app.post('/api/chat', async (req, res) => {
     totalMessages++;
     debateHistory.push({ sender: 'orchestrator', content: orchestratorResponse.content });
 
-    // 2. Dynamic debate loop: Orchestrator selects next persona, persona responds, repeat
+    // 2. Initial round: all four personas contribute once
+    for (const persona of personas) {
+      personaTurnCount[persona]++;
+      const personaResponse = await callLLM(
+        debateHistory,
+        config,
+        persona,
+        personaTurnCount[persona],
+        allResponses
+      );
+      allResponses.push({ ...personaResponse, model: persona, round: personaTurnCount[persona] });
+      totalMessages++;
+      debateHistory.push({ sender: persona, content: personaResponse.content });
+      if (totalMessages >= maxMessages) break;
+    }
+
+    // 3. Dynamic debate loop: Orchestrator selects next persona, persona responds, repeat
     while (debateActive && totalMessages < maxMessages) {
       // Orchestrator decides next speaker and (optionally) a follow-up question
-      const orchestratorDecisionPrompt = `You are the Orchestrator. Based on the current discussion, decide which persona (analyst, creative, practical, philosopher) should speak next, or if the debate should end. Optionally, you may pose a follow-up or intermediate question to guide the next response.\n\nReply in the following JSON format:\n{\n  \"nextPersona\": \"analyst|creative|practical|philosopher|end\",\n  \"followUp\": \"<optional follow-up or intermediate question>\"\n}\n\nCurrent discussion:\n${debateHistory.map(m => `- ${m.sender}: ${m.content}`).join('\n')}`;
+      const orchestratorDecisionPrompt = `You are the Orchestrator. Based on the current discussion, decide which persona (analyst, creative, practical, philosopher) should speak next, or if the debate should end. Optionally, you may pose a follow-up or intermediate question to guide the next response.\n\nReply in the following JSON format:\n{\n  "nextPersona": "analyst|creative|practical|philosopher|end",\n  "followUp": "<optional follow-up or intermediate question>"\n}\n\nCurrent discussion:\n${debateHistory.map(m => `- ${m.sender}: ${m.content}`).join('\n')}`;
 
       // Call orchestrator for decision
       const orchestratorDecision = await callLLM(
