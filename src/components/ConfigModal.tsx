@@ -34,19 +34,16 @@ export const ConfigModal: React.FC<ConfigModalProps> = ({
 
   const testConnection = async () => {
     setTestResult({ status: 'testing', message: undefined });
-
     const orchestrator = new LLMOrchestrator(formData);
     const result = await orchestrator.testConnection();
-
     setTestResult({
       status: result.error ? 'error' : 'success',
-      message: result.error || 'Connection successful! Ready for advanced research development with Anthropic Claude models.'
+      message: result.error || `Connection successful! Ready for advanced research development with ${formData.provider === 'anthropic' ? 'Anthropic Claude' : 'OpenRouter'} models.`
     });
   };
 
   const renderTestButton = () => {
-    const isDisabled = !formData.anthropicKey;
-
+    const isDisabled = !formData.apiKey;
     return (
       <button
         type="button"
@@ -73,7 +70,7 @@ export const ConfigModal: React.FC<ConfigModalProps> = ({
         ) : (
           <TestTube className="w-4 h-4" />
         )}
-        Test Anthropic Connection
+        Test {formData.provider === 'anthropic' ? 'Anthropic' : 'OpenRouter'} Connection
       </button>
     );
   };
@@ -83,12 +80,12 @@ export const ConfigModal: React.FC<ConfigModalProps> = ({
       <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={onClose} />
       <div className="relative bg-white rounded-2xl shadow-2xl w-full max-w-4xl mx-4 p-6 max-h-[90vh] overflow-y-auto">
         <div className="flex items-center justify-between mb-6">
-          <div className="flex items-center gap-3">
-            <div className="p-2 bg-gradient-to-r from-green-500 to-blue-500 rounded-lg">
-              <Zap className="w-5 h-5 text-white" />
-            </div>
-            <h2 className="text-xl font-semibold text-gray-900">Anthropic Claude API Setup</h2>
+        <div className="flex items-center gap-3">
+          <div className="p-2 bg-gradient-to-r from-green-500 to-blue-500 rounded-lg">
+            <Zap className="w-5 h-5 text-white" />
           </div>
+          <h2 className="text-xl font-semibold text-gray-900">LLM API Setup</h2>
+        </div>
           <button
             onClick={onClose}
             className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
@@ -101,18 +98,50 @@ export const ConfigModal: React.FC<ConfigModalProps> = ({
           <div className="flex items-center gap-2 mb-2">
             <Zap className="w-5 h-5 text-blue-600" />
             <p className="text-sm font-medium text-blue-800">
-              <strong>Anthropic Claude API</strong>
+              <strong>LLM API Provider</strong>
             </p>
           </div>
-          <ol className="text-sm text-blue-700 mt-2 space-y-1 list-decimal list-inside">
-            <li>Create an account at <a href="https://console.anthropic.com/" target="_blank" rel="noopener noreferrer" className="underline font-medium">Anthropic Console</a></li>
-            <li>Go to <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener noreferrer" className="underline font-medium">API Keys</a> section</li>
-            <li>Create a new API key</li>
-            <li>Copy your API key and paste it below</li>
-            <li>Test your connection to start using Claude models!</li>
-          </ol>
+          <div className="flex gap-4 mb-4">
+            <label className="flex items-center gap-2 cursor-pointer">
+              <input
+                type="radio"
+                name="provider"
+                value="anthropic"
+                checked={formData.provider === 'anthropic'}
+                onChange={() => setFormData({ ...formData, provider: 'anthropic', apiKey: '' })}
+              />
+              Anthropic Claude
+            </label>
+            <label className="flex items-center gap-2 cursor-pointer">
+              <input
+                type="radio"
+                name="provider"
+                value="openrouter"
+                checked={formData.provider === 'openrouter'}
+                onChange={() => setFormData({ ...formData, provider: 'openrouter', apiKey: '' })}
+              />
+              OpenRouter
+            </label>
+          </div>
+          {formData.provider === 'anthropic' ? (
+            <ol className="text-sm text-blue-700 mt-2 space-y-1 list-decimal list-inside">
+              <li>Create an account at <a href="https://console.anthropic.com/" target="_blank" rel="noopener noreferrer" className="underline font-medium">Anthropic Console</a></li>
+              <li>Go to <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener noreferrer" className="underline font-medium">API Keys</a> section</li>
+              <li>Create a new API key</li>
+              <li>Copy your API key and paste it below</li>
+              <li>Test your connection to start using Claude models!</li>
+            </ol>
+          ) : (
+            <ol className="text-sm text-blue-700 mt-2 space-y-1 list-decimal list-inside">
+              <li>Create an account at <a href="https://openrouter.ai/" target="_blank" rel="noopener noreferrer" className="underline font-medium">OpenRouter</a></li>
+              <li>Go to <a href="https://openrouter.ai/keys" target="_blank" rel="noopener noreferrer" className="underline font-medium">API Keys</a> section</li>
+              <li>Create a new API key</li>
+              <li>Copy your API key and paste it below</li>
+              <li>Test your connection to start using OpenRouter models!</li>
+            </ol>
+          )}
           <div className="mt-3 p-2 bg-blue-100 rounded text-xs text-blue-700">
-            <strong>Available Models:</strong> Claude 3 Opus, Sonnet, Haiku, and more.
+            <strong>Available Models:</strong> {formData.provider === 'anthropic' ? 'Claude 3 Opus, Sonnet, Haiku, and more.' : 'Anthropic Claude, Llama, Gemini, and more.'}
           </div>
         </div>
 
@@ -121,16 +150,16 @@ export const ConfigModal: React.FC<ConfigModalProps> = ({
             <label className="block text-sm font-medium text-gray-700 mb-2">
               <div className="flex items-center gap-2">
                 <Key className="w-4 h-4" />
-                Anthropic API Key
+                {formData.provider === 'anthropic' ? 'Anthropic API Key' : 'OpenRouter API Key'}
               </div>
             </label>
             <div className="space-y-2">
               <input
                 type="password"
-                value={formData.anthropicKey}
-                onChange={(e) => setFormData({ ...formData, anthropicKey: e.target.value })}
+                value={formData.apiKey}
+                onChange={(e) => setFormData({ ...formData, apiKey: e.target.value })}
                 className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                placeholder="sk-ant-api-..."
+                placeholder={formData.provider === 'anthropic' ? 'sk-ant-api-...' : 'org-...'}
               />
               <div className="flex items-center justify-between">
                 {renderTestButton()}

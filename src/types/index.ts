@@ -16,5 +16,6 @@ export interface LLMResponse {
 }
 
 export interface APIConfig {
-  anthropicKey: string;
+  provider: 'anthropic' | 'openrouter';
+  apiKey: string;
 }

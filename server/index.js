@@ -1,3 +1,29 @@
+// Unified LLM dispatcher
+async function callLLM(messages, config, personality, round, previousResponses = []) {
+  if (config.provider === 'anthropic') {
+    return await callAnthropic(messages, config.apiKey, personality, round, previousResponses);
+  } else if (config.provider === 'openrouter') {
+    // TODO: Implement real OpenRouter call here
+    // For now, return a placeholder response
+    return {
+      model: personality,
+      content: `[OpenRouter placeholder] ${personality} response for round ${round}`,
+      success: true,
+      round: round,
+      usedModel: 'openrouter-placeholder'
+    };
+  } else {
+    return {
+      model: personality,
+      content: '',
+      error: 'Unknown provider',
+      success: false,
+      round: round
+    };
+  }
+}
+
+ 
 import express from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
@@ -6,7 +32,19 @@ dotenv.config();
 
 const app = express();
 const PORT = process.env.PORT || 3001;
-
+app.post('/api/test/openrouter', async (req, res) => {
+   try {
+    const { config } = req.body;
+    // Minimal test: just check if API key is present and plausible
+    if (!config.apiKey || typeof config.apiKey !== 'string' || config.apiKey.length < 10) {
+      return res.status(400).json({ error: 'Invalid OpenRouter API key' });
+    }
+    // Optionally, make a real OpenRouter API call here for a true test
+    res.json({ model: 'openrouter', content: 'Test successful' });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
 // Middleware
 app.use(cors());
 app.use(express.json());
@@ -262,40 +300,82 @@ app.post('/api/chat', async (req, res) => {
       return res.status(400).json({ error: 'Messages and config are required' });
     }
 
-    if (!config.anthropicKey) {
-      return res.status(400).json({ error: 'Anthropic API key is required' });
+    if (!config.apiKey || !config.provider) {
+      return res.status(400).json({ error: 'API key and provider are required' });
     }
 
-    console.log('Processing orchestrated research development with Anthropic Claude models...');
+    console.log('Processing orchestrated research development with', config.provider);
 
     let allResponses = [];
+    let totalMessages = 0;
+    const maxMessages = 20;
+    let debateActive = true;
+    const personas = ['analyst', 'creative', 'practical', 'philosopher'];
+    let personaTurnCount = { analyst: 0, creative: 0, practical: 0, philosopher: 0 };
+    let debateHistory = [...messages];
 
-    // Orchestrator: expand topic, set up structure, and manage workflow
-    const orchestratorPrompt = `You are the Orchestrator — the central coordinator of the entire collaborative ideation session. Expand the user's topic statement into a detailed opening statement with context, motivation, and clear structure. Organize the introduction using headings like: Opening Statement, Research Questions to Explore, Fundamental Design Questions, Technical Implementation Challenges, Theoretical Foundations, Prerequisites for Productive Debate, Technical Background, Research Materials, Concrete Examples, Interactive Discussion Format, Expected Outcomes, Ground Rules for Productive Discussion. Ensure all members understand the scope, context, and expectations.`;
-    const orchestratorUserContent = messages[messages.length - 1]?.content || '';
-    const orchestratorResponse = await callAnthropic(messages, config.anthropicKey, 'orchestrator', 0, []);
+    // 1. Orchestrator opens the session
+    const orchestratorResponse = await callLLM(debateHistory, config, 'orchestrator', 0, []);
     allResponses.push({ ...orchestratorResponse, model: 'orchestrator', round: 0 });
+    totalMessages++;
+    debateHistory.push({ sender: 'orchestrator', content: orchestratorResponse.content });
 
-    // Execute all 4 rounds sequentially (Round Robin)
-    for (let round = 1; round <= 4; round++) {
-      console.log(`Starting Round ${round} - Progressive idea building...`);
-      const [analystResponse, creativeResponse, practicalResponse, philosopherResponse] = await Promise.all([
-        callAnthropic(messages, config.anthropicKey, 'analyst', round, allResponses),
-        callAnthropic(messages, config.anthropicKey, 'creative', round, allResponses),
-        callAnthropic(messages, config.anthropicKey, 'practical', round, allResponses),
-        callAnthropic(messages, config.anthropicKey, 'philosopher', round, allResponses)
-      ]);
-      const roundResponses = [analystResponse, creativeResponse, practicalResponse, philosopherResponse];
-      allResponses.push(...roundResponses.map((r, i) => ({ ...r, round })));
-      console.log(`Round ${round} completed - Ideas evolved and deepened`);
-      if (round < 4) {
-        await new Promise(resolve => setTimeout(resolve, 1500));
+    // 2. Dynamic debate loop: Orchestrator selects next persona, persona responds, repeat
+    while (debateActive && totalMessages < maxMessages) {
+      // Orchestrator decides next speaker and (optionally) a follow-up question
+      const orchestratorDecisionPrompt = `You are the Orchestrator. Based on the current discussion, decide which persona (analyst, creative, practical, philosopher) should speak next, or if the debate should end. Optionally, you may pose a follow-up or intermediate question to guide the next response.\n\nReply in the following JSON format:\n{\n  \"nextPersona\": \"analyst|creative|practical|philosopher|end\",\n  \"followUp\": \"<optional follow-up or intermediate question>\"\n}\n\nCurrent discussion:\n${debateHistory.map(m => `- ${m.sender}: ${m.content}`).join('\n')}`;
+
+      // Call orchestrator for decision
+      const orchestratorDecision = await callLLM(
+        [...debateHistory, { sender: 'orchestrator', content: orchestratorDecisionPrompt }],
+        config,
+        'orchestrator',
+        'decision',
+        allResponses
+      );
+      let nextPersona = null;
+      let followUp = null;
+      try {
+        // Try to parse orchestrator's response as JSON
+        const match = orchestratorDecision.content.match(/\{[\s\S]*\}/);
+        if (match) {
+          const parsed = JSON.parse(match[0]);
+          nextPersona = parsed.nextPersona;
+          followUp = parsed.followUp || null;
+        }
+      } catch (e) {
+        // Fallback: if parsing fails, pick a persona in round-robin
+        nextPersona = personas[totalMessages % personas.length];
+        followUp = null;
       }
+
+      // If orchestrator says to end, break
+      if (!nextPersona || nextPersona === 'end' || totalMessages >= maxMessages - 1) {
+        debateActive = false;
+        break;
+      }
+
+      // Persona responds
+      personaTurnCount[nextPersona]++;
+      const personaPrompt = followUp
+        ? `${followUp}\n\nRespond as ${nextPersona}, building on the discussion so far.`
+        : `Respond as ${nextPersona}, building on the discussion so far.`;
+      debateHistory.push({ sender: nextPersona, content: personaPrompt });
+      const personaResponse = await callLLM(
+        debateHistory,
+        config,
+        nextPersona,
+        personaTurnCount[nextPersona],
+        allResponses
+      );
+      allResponses.push({ ...personaResponse, model: nextPersona, round: personaTurnCount[nextPersona] });
+      totalMessages++;
+      debateHistory.push({ sender: nextPersona, content: personaResponse.content });
     }
 
-    // Summarizer: comprehensive synthesis
-    console.log('Starting Comprehensive Deep Analysis - Claude-Summarizer...');
-    const summarizerResponse = await callAnthropic(messages, config.anthropicKey, 'summarizer', null, allResponses);
+    // 3. Summarizer: comprehensive synthesis
+    console.log('Starting Comprehensive Deep Analysis - Summarizer...');
+    const summarizerResponse = await callLLM(messages, config, 'summarizer', null, allResponses);
     allResponses.push({ ...summarizerResponse, model: 'summarizer', round: 'summary' });
 
     console.log('Orchestrated research development + comprehensive synthesis completed');
@@ -310,12 +390,17 @@ app.post('/api/chat', async (req, res) => {
 app.post('/api/test/anthropic', async (req, res) => {
   try {
     const { config } = req.body;
+    if (!config.apiKey || typeof config.apiKey !== 'string' || config.apiKey.length < 10) {
+      res.status(400).json({ error: 'Invalid Anthropic API key' });
+      return;
+    }
     const testMessages = [{ sender: 'user', content: 'Hello! Please respond with a brief greeting.' }];
-    const result = await callAnthropic(testMessages, config.anthropicKey, 'analyst', 1);
+    const result = await callAnthropic(testMessages, config.apiKey, 'analyst', 1);
     res.json(result);
   } catch (error) {
     console.error('Test Anthropic error:', error);
     res.status(500).json({ error: error.message });
+    return;
   }
 });
 

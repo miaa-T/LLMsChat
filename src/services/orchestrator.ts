@@ -6,7 +6,7 @@ export class LLMOrchestrator {
 
   constructor(config: APIConfig) {
     this.config = config;
-    this.baseURL = 'http://localhost:3001/api';
+    this.baseURL = '/api';
   }
 
   async orchestrateConversation(messages: Message[]): Promise<LLMResponse[]> {
@@ -65,7 +65,11 @@ export class LLMOrchestrator {
 
   async testConnection(): Promise<LLMResponse> {
     try {
-      const response = await fetch(`${this.baseURL}/test/anthropic`, {
+      let endpoint = '/test/anthropic';
+      if (this.config.provider === 'openrouter') {
+        endpoint = '/test/openrouter';
+      }
+      const response = await fetch(`${this.baseURL}${endpoint}`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -83,7 +87,7 @@ export class LLMOrchestrator {
       return await response.json();
     } catch (error) {
       return {
-        model: 'anthropic',
+        model: this.config.provider,
         content: '',
         error: error instanceof Error ? error.message : 'Unknown error'
       };
