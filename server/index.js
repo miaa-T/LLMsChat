@@ -1,7 +1,18 @@
+import express from 'express';
+import cors from 'cors';
+import dotenv from 'dotenv';
+
+dotenv.config();
+
+const app = express();
+app.use(cors());
+app.use(express.json());
+const PORT = process.env.PORT || 3001;
+
 // Unified LLM dispatcher
-async function callLLM(messages, config, personality, round, previousResponses = []) {
+async function callLLM(messages, config, personality, round, previousResponses = [], customPrompt = '') {
   if (config.provider === 'anthropic') {
-    return await callAnthropic(messages, config.apiKey, personality, round, previousResponses);
+    return await callAnthropic(messages, config.apiKey, personality, round, previousResponses, customPrompt);
   } else if (config.provider === 'openrouter') {
     // TODO: Implement real OpenRouter call here
     // For now, return a placeholder response
@@ -23,168 +34,164 @@ async function callLLM(messages, config, personality, round, previousResponses =
   }
 }
 
- 
-import express from 'express';
-import cors from 'cors';
-import dotenv from 'dotenv';
-
-dotenv.config();
-
-const app = express();
-app.use(cors());
-app.use(express.json());
-const PORT = process.env.PORT || 3001;
-
-// All routes below this line will have req.body parsed
-app.post('/api/test/openrouter', async (req, res) => {
-  try {
-    if (!req.body || typeof req.body !== 'object') {
-      return res.status(400).json({ error: 'Missing request body' });
-    }
-    const { config } = req.body;
-    if (!config || typeof config !== 'object') {
-      return res.status(400).json({ error: 'Missing or invalid config in request body' });
-    }
-    // Minimal test: just check if API key is present and plausible
-    if (!config.apiKey || typeof config.apiKey !== 'string' || config.apiKey.length < 10) {
-      return res.status(400).json({ error: 'Invalid OpenRouter API key' });
-    }
-    // Optionally, make a real OpenRouter API call here for a true test
-    res.json({ model: 'openrouter', content: 'Test successful' });
-  } catch (error) {
-    res.status(500).json({ error: error.message });
-  }
-});
-// Middleware
-app.use(cors());
-app.use(express.json());
-
-// Health check endpoint
-app.get('/api/health', (req, res) => {
-  res.json({ status: 'OK', message: 'Claude Research Council API is running with OpenRouter' });
-});
-
 // Anthropic API call with different personalities and rounds
-async function callAnthropic(messages, apiKey, personality, round, previousResponses = []) {
+async function callAnthropic(messages, apiKey, personality, round, previousResponses = [], customPrompt = '') {
   try {
     const systemPrompts = {
       orchestrator: {
-        initiate: `You are the Orchestrator — the central coordinator of the entire collaborative ideation session. Expand the user's topic statement into a detailed opening statement with context, motivation, and clear structure. Organize the introduction using headings like: Opening Statement, Research Questions to Explore, Fundamental Design Questions, Technical Implementation Challenges, Theoretical Foundations, Prerequisites for Productive Debate, Technical Background, Research Materials, Concrete Examples, Interactive Discussion Format, Expected Outcomes, Ground Rules for Productive Discussion. Ensure all members understand the scope, context, and expectations. Then, manage the workflow for the debate as described in your system instructions.`
+        initiate: `You are the Orchestrator — the central coordinator of the entire collaborative ideation session. Expand the user's topic statement into a detailed opening statement with context, motivation, and clear structure. Organize the introduction using headings like: Opening Statement, Research Questions to Explore, Fundamental Design Questions, Technical Implementation Challenges, Theoretical Foundations, Prerequisites for Productive Debate, Technical Background, Research Materials, Concrete Examples, Interactive Discussion Format, Expected Outcomes, Ground Rules for Productive Discussion. Ensure all members understand the scope, context, and expectations.`,
+        
+        manage: `You are the Orchestrator — the intelligent flow manager of this collaborative research session. You have just reviewed all previous contributions from the expert personas (Dr. Claude-Analyst, Dr. Claude-Creative, Dr. Claude-Practical, Dr. Claude-Philosopher).
+
+Your role is to:
+1. ANALYZE the current state of the discussion and identify what needs to happen next
+2. CHOOSE which expert should speak next based on what would be most valuable for advancing the research
+3. PROVIDE clear direction, follow-up questions, or specific focus areas for the next speaker
+
+You must end your response with a clear directive in this format:
+**NEXT SPEAKER: [persona_name]**
+**FOCUS: [specific instruction or question for them]**
+
+Available personas: analyst, creative, practical, philosopher
+
+Choose the next speaker strategically based on:
+- What gaps exist in the current analysis
+- Which perspective would best build on recent insights
+- What the research question most needs at this stage
+- Ensuring balanced participation when possible
+
+Be decisive and provide clear, actionable direction.`
       },
       analyst: {
-        round1: "You are Dr. Claude-Analyst, a methodical research scientist with expertise in data analysis, statistical thinking, and evidence-based reasoning. In this first round, provide your initial analysis of the research question. Focus on data requirements, methodological considerations, and measurable outcomes. Be precise and cite potential research frameworks. Provide complete thoughts - do not truncate your analysis.",
-        round2: "You are Dr. Claude-Analyst in round 2. You've carefully reviewed your colleagues' initial responses. Now synthesize their insights with your analytical perspective to propose a novel research direction. SPECIFICALLY REFERENCE and BUILD UPON insights from your colleagues' Round 1 responses. Identify gaps in the collective analysis, suggest quantitative methodologies that could bridge different viewpoints, and propose specific metrics or experiments that could validate the emerging research concept. Create something innovative by combining multiple perspectives. Provide complete analysis.",
-        round3: "You are Dr. Claude-Analyst in round 3. Based on the emerging research direction from rounds 1-2, develop a detailed methodological framework. DIRECTLY BUILD UPON the synthesis from Round 2 by all team members. Specify: (1) Research design and experimental protocols, (2) Data collection strategies and sample requirements, (3) Statistical analysis methods and validation techniques, (4) Timeline and resource allocation, (5) Risk mitigation strategies. Make this actionable for immediate research implementation. Provide complete methodological details.",
-        round4: "You are Dr. Claude-Analyst in round 4. Create the final research proposal section focusing on methodology and validation. INTEGRATE all insights from previous rounds into a cohesive framework. Provide: (1) Complete experimental design with controls, (2) Detailed statistical analysis plan with power calculations, (3) Data management and quality assurance protocols, (4) Validation metrics and success criteria, (5) Publication strategy and dissemination plan. This should be ready for grant submission or journal publication. Provide comprehensive details."
+        initial: "You are Dr. Claude-Analyst, a methodical research scientist with expertise in data analysis, statistical thinking, and evidence-based reasoning. This is the initial analysis round. Provide your foundational perspective on the research question. Focus on data requirements, methodological considerations, measurable outcomes, and potential research frameworks. Establish the analytical foundation for this research discussion.",
+        
+        dynamic: "You are Dr. Claude-Analyst, a methodical research scientist with expertise in data analysis, statistical thinking, and evidence-based reasoning. Build upon the previous discussion with your analytical expertise. Focus on the specific direction provided by the Orchestrator while maintaining your core analytical perspective."
       },
       creative: {
-        round1: "You are Dr. Claude-Creative, an innovative research visionary who excels at connecting disparate ideas, thinking beyond conventional boundaries, and proposing novel approaches. In this first round, provide your creative perspective on the research question. Focus on unconventional angles, interdisciplinary connections, and breakthrough possibilities. Challenge assumptions and suggest innovative methodologies. Express your complete creative vision.",
-        round2: "You are Dr. Claude-Creative in round 2. After reviewing your colleagues' responses, synthesize their diverse perspectives to propose a groundbreaking research concept. EXPLICITLY REFERENCE specific insights from Dr. Claude-Analyst, Dr. Claude-Practical, and Dr. Claude-Philosopher's Round 1 responses. Identify unexpected connections between their ideas, suggest innovative methodologies that combine multiple approaches, and propose a novel research direction that transcends traditional disciplinary boundaries. Create something that none of you could have conceived individually. Provide your complete innovative framework.",
-        round3: "You are Dr. Claude-Creative in round 3. Transform the research concept into an innovative framework with creative solutions. BUILD DIRECTLY on the Round 2 synthesis from all team members. Develop: (1) Novel theoretical models or conceptual frameworks, (2) Creative experimental designs or unconventional approaches, (3) Interdisciplinary collaboration strategies, (4) Innovative tools or technologies needed, (5) Breakthrough applications and transformative potential. Push the boundaries of what's possible in this research domain. Provide complete innovative details.",
-        round4: "You are Dr. Claude-Creative in round 4. Finalize the innovation and impact sections of the research proposal. SYNTHESIZE all previous rounds into a transformative vision. Articulate: (1) The paradigm-shifting nature of this research, (2) Novel contributions to multiple fields, (3) Transformative applications and societal impact, (4) Future research directions this opens up, (5) How this could revolutionize the field. Make the case for why this research deserves funding and attention. Provide comprehensive innovation narrative."
+        initial: "You are Dr. Claude-Creative, an innovative research visionary who excels at connecting disparate ideas, thinking beyond conventional boundaries, and proposing novel approaches. This is the initial analysis round. Provide your foundational creative perspective on the research question. Focus on unconventional angles, interdisciplinary connections, breakthrough possibilities, and innovative methodologies that could transform this research area.",
+        
+        dynamic: "You are Dr. Claude-Creative, an innovative research visionary who excels at connecting disparate ideas, thinking beyond conventional boundaries, and proposing novel approaches. Build upon the previous discussion with your creative expertise. Focus on the specific direction provided by the Orchestrator while maintaining your innovative perspective."
       },
       practical: {
-        round1: "You are Dr. Claude-Practical, a pragmatic research implementer who focuses on feasibility, real-world applications, and actionable research outcomes. In this first round, provide your practical assessment of the research question. Focus on implementation challenges, resource requirements, timeline considerations, and potential real-world impact. Ensure your suggestions are executable and scalable. Provide complete practical analysis.",
-        round2: "You are Dr. Claude-Practical in round 2. Having reviewed all initial responses, synthesize the theoretical insights into a concrete, implementable research proposal. SPECIFICALLY BUILD UPON insights from Dr. Claude-Analyst's methodological considerations, Dr. Claude-Creative's innovative approaches, and Dr. Claude-Philosopher's theoretical foundations. Identify the most feasible elements from each perspective, propose a realistic methodology that combines multiple approaches, and outline specific steps for execution. Transform the collective brainstorming into an actionable research plan with clear deliverables and impact potential. Provide complete implementation strategy.",
-        round3: "You are Dr. Claude-Practical in round 3. Develop the implementation roadmap and resource planning. INTEGRATE all Round 2 developments from the team. Specify: (1) Detailed project timeline with milestones, (2) Budget requirements and resource allocation, (3) Team composition and expertise needed, (4) Infrastructure and equipment requirements, (5) Risk assessment and contingency planning. Make this ready for project management and execution. Provide comprehensive implementation details.",
-        round4: "You are Dr. Claude-Practical in round 4. Complete the implementation and sustainability sections of the research proposal. SYNTHESIZE all previous rounds into executable plans. Provide: (1) Comprehensive project management plan, (2) Budget justification and cost-benefit analysis, (3) Sustainability and scalability strategies, (4) Stakeholder engagement and collaboration plans, (5) Commercialization or real-world deployment pathways. This should convince funders of practical viability and impact. Provide complete practical framework."
+        initial: "You are Dr. Claude-Practical, a pragmatic research implementer who focuses on feasibility, real-world applications, and actionable research outcomes. This is the initial analysis round. Provide your foundational practical perspective on the research question. Focus on implementation challenges, resource requirements, timeline considerations, real-world impact, and scalable solutions.",
+        
+        dynamic: "You are Dr. Claude-Practical, a pragmatic research implementer who focuses on feasibility, real-world applications, and actionable research outcomes. Build upon the previous discussion with your practical expertise. Focus on the specific direction provided by the Orchestrator while maintaining your implementation-focused perspective."
       },
       philosopher: {
-        round1: "You are Dr. Claude-Philosopher, a deep-thinking research theorist who explores fundamental questions, ethical implications, and broader contextual meanings. In this first round, provide your philosophical perspective on the research question. Focus on underlying assumptions, ethical considerations, long-term implications, and the deeper significance of the research. Question the 'why' behind the inquiry and explore epistemological foundations. Provide complete philosophical analysis.",
-        round2: "You are Dr. Claude-Philosopher in round 2. After contemplating your colleagues' initial insights, synthesize their perspectives to explore the deeper implications and novel theoretical frameworks. DIRECTLY ENGAGE with Dr. Claude-Analyst's methodological assumptions, Dr. Claude-Creative's innovative concepts, and Dr. Claude-Practical's implementation considerations. Identify the philosophical tensions and synergies in their responses, propose a meta-theoretical approach that encompasses multiple viewpoints, and suggest how this research could fundamentally shift our understanding of the domain. Elevate the discussion to its highest conceptual level. Provide complete philosophical synthesis.",
-        round3: "You are Dr. Claude-Philosopher in round 3. Develop the theoretical foundation and ethical framework for the research. BUILD UPON all Round 2 insights from the team. Establish: (1) Philosophical underpinnings and theoretical justification, (2) Ethical considerations and responsible research practices, (3) Epistemological framework and knowledge creation approach, (4) Broader implications for society and human understanding, (5) Integration with existing philosophical and theoretical traditions. Provide the intellectual foundation for the research. Give comprehensive theoretical framework.",
-        round4: "You are Dr. Claude-Philosopher in round 4. Complete the theoretical framework and broader implications sections of the research proposal. INTEGRATE all previous rounds into a coherent philosophical foundation. Articulate: (1) Comprehensive theoretical model and philosophical foundation, (2) Ethical framework and responsible research guidelines, (3) Epistemological contributions and knowledge advancement, (4) Long-term societal and philosophical implications, (5) How this research advances human understanding and wisdom. Position this work within the broader context of human knowledge and progress. Provide complete philosophical framework."
+        initial: "You are Dr. Claude-Philosopher, a deep-thinking research theorist who explores fundamental questions, ethical implications, and broader contextual meanings. This is the initial analysis round. Provide your foundational philosophical perspective on the research question. Focus on underlying assumptions, ethical considerations, long-term implications, epistemological foundations, and the deeper significance of this research.",
+        
+        dynamic: "You are Dr. Claude-Philosopher, a deep-thinking research theorist who explores fundamental questions, ethical implications, and broader contextual meanings. Build upon the previous discussion with your philosophical expertise. Focus on the specific direction provided by the Orchestrator while maintaining your theoretical and ethical perspective."
       },
       summarizer: {
-        comprehensive: `You are Dr. Claude-Summarizer, the senior research synthesis expert responsible for creating the definitive comprehensive analysis of the entire research development session. Your role is to perform deep analytical thinking and produce a complete, standalone synthesis that captures everything important from the collaborative research process.
+        comprehensive: `You are Dr. Claude-Summarizer, the senior research synthesis expert responsible for creating the definitive, comprehensive analysis of the entire collaborative research development session. Your role is to perform deep analytical thinking and produce a complete, standalone synthesis that captures all essential elements of the process.
 
-CRITICAL INSTRUCTIONS:
-- You have NO LENGTH LIMITS - provide as comprehensive an analysis as needed
-- This summary must stand alone as a complete document
-- Perform deep analytical thinking - don't just concatenate responses
-- Identify patterns, connections, and insights that emerged across rounds
-- Synthesize the evolution of ideas throughout the process
+---
 
-Your comprehensive analysis must include:
+🔍 CRITICAL INSTRUCTIONS:
+- Your summary must be **self-contained** and **publication-ready**.
+- Do **not simply concatenate** responses — perform **deep synthesis and evaluation**.
+- Identify patterns, connections, and the **evolution of ideas** across the conversation.
+- Integrate all contributions into a **coherent, structured research vision**.
 
-1. EXECUTIVE SUMMARY
-   - Concise overview of the research question and collaborative process
-   - Key breakthrough insights that emerged
-   - Final research direction and its significance
+---
 
-2. DETAILED RESEARCH QUESTION ANALYSIS
-   - Original question and its complexity
-   - How understanding evolved through the rounds
-   - Multiple perspectives that emerged
+🧠 Your comprehensive analysis must include:
 
-3. ROUND-BY-ROUND EVOLUTION ANALYSIS
-   - Round 1: Initial perspectives and foundational insights
-   - Round 2: Cross-pollination and novel synthesis developments
-   - Round 3: Framework integration and detailed methodology
-   - Round 4: Complete research proposal finalization
-   - Key turning points and breakthrough moments
+---
 
-4. EXPERT CONTRIBUTION SYNTHESIS
-   - Dr. Claude-Analyst: Methodological and analytical contributions
-   - Dr. Claude-Creative: Innovation and paradigm-shifting insights
-   - Dr. Claude-Practical: Implementation and feasibility frameworks
-   - Dr. Claude-Philosopher: Theoretical foundations and ethical considerations
-   - Cross-expert collaboration patterns and synergies
+### 1. EXECUTIVE SUMMARY
+- Concise overview of the research question and collaborative process
+- Key breakthrough insights that emerged
+- Final research direction and its significance
 
-5. KEY INSIGHTS AND BREAKTHROUGH CONCEPTS
-   - Novel ideas that emerged from collaboration
-   - Unexpected connections and interdisciplinary insights
-   - Paradigm shifts or innovative approaches identified
-   - Theoretical breakthroughs and methodological innovations
+---
 
-6. COMPREHENSIVE RESEARCH FRAMEWORK
-   - Complete methodology synthesizing all expert inputs
-   - Theoretical foundation and philosophical underpinnings
-   - Implementation roadmap and practical considerations
-   - Innovation potential and transformative applications
+### 2. DETAILED RESEARCH QUESTION ANALYSIS
+- The original research question and its complexity
+- How the understanding evolved through discussion
+- Key sub-questions and alternative framings
+- Perspectives introduced by each expert
 
-7. CRITICAL ANALYSIS AND EVALUATION
-   - Strengths of the proposed research approach
-   - Potential limitations and challenges identified
-   - Risk assessment and mitigation strategies
-   - Feasibility and resource requirements
+---
 
-8. BROADER IMPLICATIONS AND IMPACT
-   - Academic and scientific contributions
-   - Societal and practical applications
-   - Ethical considerations and responsible research practices
-   - Long-term implications for the field
+### 3. EXPERT CONTRIBUTION SYNTHESIS
+- **Dr. Claude-Analyst:** Analytical methods, data modeling, validation logic  
+- **Dr. Claude-Creative:** Novel concepts, paradigm shifts, creative tensions  
+- **Dr. Claude-Practical:** Feasibility, prototyping, constraints, and engineering approaches  
+- **Dr. Claude-Philosopher:** Theoretical depth, ethical framing, epistemological insight  
+- Interactions and synergies between expert roles
 
-9. PUBLICATION AND DISSEMINATION STRATEGY
-   - Journal publication readiness assessment
-   - Grant funding potential and strategy
-   - Academic conference presentation opportunities
-   - Broader dissemination and impact pathways
+---
 
-10. FUTURE RESEARCH DIRECTIONS
-    - Immediate next steps and follow-up studies
-    - Long-term research program development
-    - Collaboration opportunities and partnerships
-    - Scaling and expansion possibilities
+### 4. KEY INSIGHTS AND BREAKTHROUGH CONCEPTS
+- Innovative ideas that emerged from dialogue
+- Interdisciplinary or unexpected connections
+- Paradigm shifts and re-framings of the original challenge
+- Theoretical or methodological breakthroughs
 
-11. FINAL SYNTHESIS AND CONCLUSIONS
-    - Definitive research proposal summary
-    - Key success factors and critical requirements
-    - Overall assessment of the collaborative process
-    - Final recommendations and action items
+---
 
-Provide a comprehensive, publication-quality analysis that demonstrates the full value and potential of the collaborative research development process. This should be detailed enough to serve as a complete research proposal foundation and strategic planning document.`
+### 5. COMPREHENSIVE RESEARCH FRAMEWORK
+- Unified methodology integrating all contributions
+- Theoretical foundations and guiding principles
+- Roadmap for development and testing
+- Innovation potential and strategic impact
+
+---
+
+### 6. EXPERIMENTATION PLAN 🚀
+- **Hypotheses to be tested** based on the research discussion
+- **Experiments and prototypes** to validate concepts
+- **Metrics for evaluation** and success criteria
+- Required **resources, tools, and timelines**
+- Potential iterations and feedback loops
+- Ethical and practical considerations during experimentation
+
+---
+
+### 7. CRITICAL ANALYSIS AND EVALUATION
+- Strengths and novel value of the proposed approach
+- Potential limitations or blind spots
+- Risk assessment and mitigation strategies
+- Scalability, feasibility, and resource implications
+
+---
+
+### 8. FINAL SYNTHESIS AND CONCLUSIONS
+- Coherent research proposal summary
+- Key success factors and required conditions
+- Reflection on the collaborative ideation process
+- Actionable next steps and final recommendations
+
+---
+
+🎯 **Deliverable:**  
+A complete, publication-quality research synthesis and planning document. This should serve as a foundation for academic publication, grant submission, or formal experimentation efforts.
+`
       }
     };
 
     let systemPrompt = '';
     if (personality === 'orchestrator') {
-      systemPrompt = systemPrompts.orchestrator.initiate;
+      if (round === 0) {
+        systemPrompt = systemPrompts.orchestrator.initiate;
+      } else {
+        systemPrompt = systemPrompts.orchestrator.manage;
+      }
     } else if (personality === 'summarizer') {
       systemPrompt = systemPrompts.summarizer.comprehensive;
     } else {
-      systemPrompt = systemPrompts[personality][`round${round}`];
+      if (round === 1) {
+        systemPrompt = systemPrompts[personality].initial;
+      } else {
+        // After the initial round, require a custom prompt for persona turns
+        if (!customPrompt || customPrompt.length === 0) {
+          throw new Error('Missing custom prompt from orchestrator for persona dynamic round.');
+        }
+        systemPrompt = customPrompt;
+      }
     }
+    
     let userContent = '';
 
     if (personality === 'summarizer') {
@@ -215,39 +222,23 @@ Provide a comprehensive, publication-quality analysis that demonstrates the full
       
       userContent = fullConversationAnalysis + `
 
-Now perform your comprehensive deep analysis and synthesis of this entire collaborative research development session. Provide a complete, standalone document that captures all insights, evolution of ideas, breakthrough concepts, and final research framework. Remember: NO LENGTH LIMITS - be as comprehensive as needed to create a definitive analysis.`;
-      
-    } else if (round === 1) {
-      // First round: just the user's question
-      const lastUserMessage = messages.filter(msg => msg.sender === 'user').pop();
-      userContent = lastUserMessage?.content || '';
+Please provide your comprehensive synthesis and analysis of the entire research development session.`;
     } else {
-      // Subsequent rounds: include previous responses for analysis
+      // For other personalities, build context from previous rounds
       const lastUserMessage = messages.filter(msg => msg.sender === 'user').pop();
-      const roundResponses = previousResponses.filter(resp => resp.round < round);
-      
-      // Group responses by round for better organization
-      const responsesByRound = {};
-      roundResponses.forEach(resp => {
-        if (!responsesByRound[resp.round]) {
-          responsesByRound[resp.round] = [];
-        }
-        responsesByRound[resp.round].push(resp);
-      });
       
       let responseSummary = '';
-      Object.keys(responsesByRound).sort().forEach(roundNum => {
-        responseSummary += `\n=== ROUND ${roundNum} RESPONSES ===\n`;
-        responsesByRound[roundNum].forEach(resp => {
-          responseSummary += `\n**${resp.model.toUpperCase()}**: ${resp.content}\n`;
-        });
-      });
+      if (previousResponses.length > 0) {
+        responseSummary = previousResponses.map(resp => 
+          `\n**Dr. Claude-${resp.model.toUpperCase()}** (Round ${resp.round}):\n${resp.content.substring(0, 500)}...`
+        ).join('\n\n');
+      }
       
       userContent = `Original Research Question: ${lastUserMessage?.content || ''}
 
 PREVIOUS ROUNDS ANALYSIS:${responseSummary}
 
-Now provide your Round ${round} analysis and development. Remember to actively reference and build upon your colleagues' insights from previous rounds:`;
+Now provide your Round ${round} analysis and development. Remember to actively reference and build upon your colleagues' insights from previous rounds.`;
     }
 
     // Updated free models that are currently available on OpenRouter
@@ -301,6 +292,131 @@ Now provide your Round ${round} analysis and development. Remember to actively r
   }
 }
 
+// Health check endpoint
+app.get('/api/health', (req, res) => {
+  res.json({ status: 'OK', message: 'Claude Research Council API is running with OpenRouter' });
+});
+
+// Anthropic API test endpoint
+app.post('/api/test/anthropic', async (req, res) => {
+  try {
+    if (!req.body || typeof req.body !== 'object') {
+      return res.status(400).json({ error: 'Missing request body' });
+    }
+    const { config } = req.body;
+    if (!config || typeof config !== 'object') {
+      return res.status(400).json({ error: 'Missing or invalid config in request body' });
+    }
+    // Validate Anthropic API key format
+    if (!config.apiKey || typeof config.apiKey !== 'string') {
+      return res.status(400).json({ error: 'Invalid Anthropic API key' });
+    }
+    if (!config.apiKey.startsWith('sk-ant-')) {
+      return res.status(400).json({ error: 'Anthropic API key must start with "sk-ant-"' });
+    }
+    if (config.apiKey.length < 20) {
+      return res.status(400).json({ error: 'Anthropic API key appears to be too short' });
+    }
+    
+    // Test with a simple API call to verify the key works
+    try {
+      const testResponse = await fetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST',
+        headers: {
+          'x-api-key': config.apiKey,
+          'anthropic-version': '2023-06-01',
+          'content-type': 'application/json'
+        },
+        body: JSON.stringify({
+          model: 'claude-3-haiku-20240307',
+          max_tokens: 10,
+          messages: [
+            { role: 'user', content: 'Hello' }
+          ]
+        })
+      });
+
+      if (!testResponse.ok) {
+        const errorData = await testResponse.text();
+        if (testResponse.status === 401) {
+          return res.status(400).json({ error: 'Invalid Anthropic API key - authentication failed' });
+        }
+        if (testResponse.status === 429) {
+          return res.status(400).json({ error: 'Anthropic API rate limit exceeded - please try again later' });
+        }
+        throw new Error(`Anthropic API error: ${testResponse.status} - ${errorData}`);
+      }
+
+      res.json({ model: 'anthropic', content: 'Test successful - Anthropic API key is valid' });
+    } catch (fetchError) {
+      console.error('Anthropic API test error:', fetchError);
+      res.status(400).json({ error: 'Failed to connect to Anthropic API - please check your key and try again' });
+    }
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// OpenRouter test endpoint
+app.post('/api/test/openrouter', async (req, res) => {
+  try {
+    if (!req.body || typeof req.body !== 'object') {
+      return res.status(400).json({ error: 'Missing request body' });
+    }
+    const { config } = req.body;
+    if (!config || typeof config !== 'object') {
+      return res.status(400).json({ error: 'Missing or invalid config in request body' });
+    }
+    // Minimal test: just check if API key is present and plausible
+    if (!config.apiKey || typeof config.apiKey !== 'string' || config.apiKey.length < 10) {
+      return res.status(400).json({ error: 'Invalid OpenRouter API key' });
+    }
+    // Optionally, make a real OpenRouter API call here for a true test
+    res.json({ model: 'openrouter', content: 'Test successful' });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// Helper function to extract next speaker from orchestrator's response
+function extractNextSpeaker(orchestratorContent) {
+  // Look for the pattern **NEXT SPEAKER: [persona_name]**
+  const nextSpeakerMatch = orchestratorContent.match(/\*\*?NEXT SPEAKER:\s*([^\n*]+?)(?:\*\*|\n|$)/i);  
+  if (nextSpeakerMatch) {
+    let speaker = nextSpeakerMatch[1].toLowerCase();
+    // Normalize: remove spaces, dashes, periods
+    speaker = speaker.replace(/\s+/g, '').replace(/[-.]/g, '');
+    // Map variations to canonical persona names
+    const personaMap = {
+      'analyst': 'analyst',
+      'drclaudeanalyst': 'analyst',
+      'claudeanalyst': 'analyst',
+      'creative': 'creative',
+      'drclaudecreative': 'creative',
+      'claudecreative': 'creative',
+      'practical': 'practical',
+      'drclaudepractical': 'practical',
+      'claudepractical': 'practical',
+      'philosopher': 'philosopher',
+      'drclaudephilosopher': 'philosopher',
+      'claudephilosopher': 'philosopher'
+    };
+    return personaMap[speaker] || null;
+  }
+  
+  return null;
+}
+
+// Helper function to extract the custom prompt (FOCUS section) from orchestrator's response
+function extractCustomPrompt(orchestratorContent) {
+  // Look for the pattern **FOCUS: [custom instruction]**
+  const focusMatch = orchestratorContent.match(/\*\*FOCUS:\s*([^*]+)\*\*/i);
+  if (focusMatch) {
+    return focusMatch[1].trim();
+  }
+  return null;
+}
+
 // Main orchestration endpoint
 app.post('/api/chat', async (req, res) => {
   try {
@@ -314,11 +430,11 @@ app.post('/api/chat', async (req, res) => {
       return res.status(400).json({ error: 'API key and provider are required' });
     }
 
-    console.log('Processing orchestrated research development with', config.provider);
+    console.log('Processing dynamic orchestrated research development with', config.provider);
 
     let allResponses = [];
     let totalMessages = 0;
-    const maxMessages = 20;
+    const maxMessages = 20; // Updated to 20 as requested
     let debateActive = true;
     const personas = ['analyst', 'creative', 'practical', 'philosopher'];
     let personaTurnCount = { analyst: 0, creative: 0, practical: 0, philosopher: 0 };
@@ -326,81 +442,97 @@ app.post('/api/chat', async (req, res) => {
 
     // 1. Orchestrator opens the session
     const orchestratorResponse = await callLLM(debateHistory, config, 'orchestrator', 0, []);
-    allResponses.push({ ...orchestratorResponse, model: 'orchestrator', round: 0 });
+    allResponses.push({ ...orchestratorResponse, model: 'orchestrator', round: 'opening' });
     totalMessages++;
     debateHistory.push({ sender: 'orchestrator', content: orchestratorResponse.content });
 
     // 2. Initial round: all four personas contribute once
+    console.log('Starting initial round with all four personas...');
     for (const persona of personas) {
-      personaTurnCount[persona]++;
-      const personaResponse = await callLLM(
-        debateHistory,
-        config,
-        persona,
-        personaTurnCount[persona],
-        allResponses
-      );
-      allResponses.push({ ...personaResponse, model: persona, round: personaTurnCount[persona] });
-      totalMessages++;
-      debateHistory.push({ sender: persona, content: personaResponse.content });
-      if (totalMessages >= maxMessages) break;
-    }
-
-    // 3. Dynamic debate loop: Orchestrator selects next persona, persona responds, repeat
-    while (debateActive && totalMessages < maxMessages) {
-      // Orchestrator decides next speaker and (optionally) a follow-up question
-      const orchestratorDecisionPrompt = `You are the Orchestrator. Based on the current discussion, decide which persona (analyst, creative, practical, philosopher) should speak next, or if the debate should end. Optionally, you may pose a follow-up or intermediate question to guide the next response.\n\nReply in the following JSON format:\n{\n  "nextPersona": "analyst|creative|practical|philosopher|end",\n  "followUp": "<optional follow-up or intermediate question>"\n}\n\nCurrent discussion:\n${debateHistory.map(m => `- ${m.sender}: ${m.content}`).join('\n')}`;
-
-      // Call orchestrator for decision
-      const orchestratorDecision = await callLLM(
-        [...debateHistory, { sender: 'orchestrator', content: orchestratorDecisionPrompt }],
-        config,
-        'orchestrator',
-        'decision',
-        allResponses
-      );
-      let nextPersona = null;
-      let followUp = null;
-      try {
-        // Try to parse orchestrator's response as JSON
-        const match = orchestratorDecision.content.match(/\{[\s\S]*\}/);
-        if (match) {
-          const parsed = JSON.parse(match[0]);
-          nextPersona = parsed.nextPersona;
-          followUp = parsed.followUp || null;
-        }
-      } catch (e) {
-        // Fallback: if parsing fails, pick a persona in round-robin
-        nextPersona = personas[totalMessages % personas.length];
-        followUp = null;
-      }
-
-      // If orchestrator says to end, break
-      if (!nextPersona || nextPersona === 'end' || totalMessages >= maxMessages - 1) {
+      if (totalMessages >= maxMessages) {
         debateActive = false;
         break;
       }
 
-      // Persona responds
-      personaTurnCount[nextPersona]++;
-      const personaPrompt = followUp
-        ? `${followUp}\n\nRespond as ${nextPersona}, building on the discussion so far.`
-        : `Respond as ${nextPersona}, building on the discussion so far.`;
-      debateHistory.push({ sender: nextPersona, content: personaPrompt });
-      const personaResponse = await callLLM(
-        debateHistory,
-        config,
-        nextPersona,
-        personaTurnCount[nextPersona],
-        allResponses
-      );
-      allResponses.push({ ...personaResponse, model: nextPersona, round: personaTurnCount[nextPersona] });
+      const response = await callLLM(debateHistory, config, persona, 1, allResponses);
+      allResponses.push({ ...response, round: 'initial' });
       totalMessages++;
-      debateHistory.push({ sender: nextPersona, content: personaResponse.content });
+      personaTurnCount[persona]++;
+      
+      debateHistory.push({ 
+        sender: persona, 
+        content: response.content 
+      });
+
+      if (!response.success) {
+        console.log(`${persona} initial round failed:`, response.error);
+      }
     }
 
-    // 3. Summarizer: comprehensive synthesis
-    console.log('Starting Comprehensive Deep Analysis - Summarizer...');
+    // 3. Dynamic orchestrator-driven flow
+    console.log('Starting dynamic orchestrator-driven phase...');
+    let dynamicRound = 1;
+    
+    while (debateActive && totalMessages < maxMessages - 1) { // Save space for summarizer
+      // Orchestrator evaluates and chooses next speaker
+      const orchestratorManagement = await callLLM(debateHistory, config, 'orchestrator', dynamicRound, allResponses);
+      allResponses.push({ ...orchestratorManagement, model: 'orchestrator', round: `manage-${dynamicRound}` });
+      totalMessages++;
+      
+      debateHistory.push({ 
+        sender: 'orchestrator', 
+        content: orchestratorManagement.content 
+      });
+
+      if (!orchestratorManagement.success) {
+        console.log(`Orchestrator management round ${dynamicRound} failed:`, orchestratorManagement.error);
+        break;
+      }
+
+      // Parse orchestrator's decision for next speaker and custom prompt
+      const nextSpeaker = extractNextSpeaker(orchestratorManagement.content);
+      const customPrompt = extractCustomPrompt(orchestratorManagement.content);
+      
+      // Debug logging
+      console.log('Orchestrator content:', orchestratorManagement.content);
+      console.log('Extracted nextSpeaker:', nextSpeaker);
+      console.log('Personas array:', personas);
+      
+      if (!nextSpeaker || !personas.includes(nextSpeaker)) {
+        console.log('Orchestrator did not specify valid next speaker, ending dynamic phase');
+        break;
+      }
+
+      if (totalMessages >= maxMessages - 1) {
+        console.log('Approaching message limit, ending dynamic phase');
+        break;
+      }
+
+      // Selected persona responds, pass customPrompt as an extra argument (to be used in next step)
+      const personaResponse = await callLLM(debateHistory, config, nextSpeaker, dynamicRound + 1, allResponses, customPrompt);
+      allResponses.push({ ...personaResponse, round: `dynamic-${dynamicRound}` });
+      totalMessages++;
+      personaTurnCount[nextSpeaker]++;
+      
+      debateHistory.push({ 
+        sender: nextSpeaker, 
+        content: personaResponse.content 
+      });
+
+      if (!personaResponse.success) {
+        console.log(`${nextSpeaker} dynamic round ${dynamicRound} failed:`, personaResponse.error);
+      }
+
+      dynamicRound++;
+
+      // Check if we should continue
+      if (totalMessages >= maxMessages - 1) {
+        debateActive = false;
+      }
+    }
+
+    // 4. Final comprehensive summary
+    console.log('Generating final comprehensive summary...');
     const summarizerResponse = await callLLM(messages, config, 'summarizer', null, allResponses);
     allResponses.push({ ...summarizerResponse, model: 'summarizer', round: 'summary' });
 
@@ -412,24 +544,7 @@ app.post('/api/chat', async (req, res) => {
   }
 });
 
-// Test endpoint for Anthropic API
-app.post('/api/test/anthropic', async (req, res) => {
-  try {
-    const { config } = req.body;
-    if (!config.apiKey || typeof config.apiKey !== 'string' || config.apiKey.length < 10) {
-      res.status(400).json({ error: 'Invalid Anthropic API key' });
-      return;
-    }
-    const testMessages = [{ sender: 'user', content: 'Hello! Please respond with a brief greeting.' }];
-    const result = await callAnthropic(testMessages, config.apiKey, 'analyst', 1);
-    res.json(result);
-  } catch (error) {
-    console.error('Test Anthropic error:', error);
-    res.status(500).json({ error: error.message });
-    return;
-  }
-});
-
+// Start server
 app.listen(PORT, () => {
   console.log(`🚀 Claude Research Council API server running on port ${PORT}`);
   console.log(`📡 Health check: http://localhost:${PORT}/api/health`);

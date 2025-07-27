@@ -37,20 +37,66 @@ const modelIcons = {
 } as const;
 
 const roundLabels = {
-  1: 'Initial Analysis',
-  2: 'Synthesis & Cross-Pollination',
-  3: 'Framework Development', 
-  4: 'Complete Research Proposal',
-  'summary': 'Comprehensive Deep Analysis'
+  'opening': 'Session Opening',
+  'initial': 'Initial Analysis',
+  'summary': 'Comprehensive Deep Analysis',
+  // Dynamic round patterns will be handled in the component
 } as const;
 
 const roundDescriptions = {
-  1: 'Core perspectives & foundational insights',
-  2: 'Building on colleagues\' insights to develop novel directions',
-  3: 'Detailed methodologies integrating all previous insights',
-  4: 'Publication-ready proposal synthesizing all rounds',
-  'summary': 'Deep analysis and synthesis of entire research development session'
+  'opening': 'Setting the foundation and scope for collaborative research',
+  'initial': 'Core perspectives & foundational insights from all experts',
+  'summary': 'Deep analysis and synthesis of entire research development session',
+  // Dynamic round descriptions will be generated based on round type
 } as const;
+
+// Helper function to get round label for dynamic rounds
+const getDynamicRoundLabel = (round: string | number) => {
+  const roundStr = String(round);
+  
+  if (roundStr.startsWith('manage-')) {
+    const roundNum = roundStr.split('-')[1];
+    return `Flow Management ${roundNum}`;
+  }
+  
+  if (roundStr.startsWith('dynamic-')) {
+    const roundNum = roundStr.split('-')[1];
+    return `Dynamic Response ${roundNum}`;
+  }
+  
+  // Legacy numeric rounds for backward compatibility
+  const legacyRounds = {
+    1: 'Initial Analysis',
+    2: 'Synthesis & Cross-Pollination',
+    3: 'Framework Development', 
+    4: 'Complete Research Proposal',
+  };
+  
+  return legacyRounds[roundStr as keyof typeof legacyRounds] || `Round ${roundStr}`;
+};
+
+// Helper function to get round description for dynamic rounds
+const getDynamicRoundDescription = (round: string | number) => {
+  const roundStr = String(round);
+  
+  if (roundStr.startsWith('manage-')) {
+    return 'Orchestrator evaluating progress and directing next steps';
+  }
+  
+  if (roundStr.startsWith('dynamic-')) {
+    return 'Expert response building on orchestrator guidance';
+  }
+  
+  // Legacy descriptions for backward compatibility
+  const legacyDescriptions = {
+    1: 'Core perspectives & foundational insights',
+    2: 'Building on colleagues\' insights to develop novel directions',
+    3: 'Detailed methodologies integrating all previous insights',
+    4: 'Publication-ready proposal synthesizing all rounds',
+  };
+  
+  return legacyDescriptions[roundStr as keyof typeof legacyDescriptions] || 'Expert analysis and insights';
+};
 
 export const MessageBubble: React.FC<MessageBubbleProps> = ({ message }) => {
   const isUser = message.sender === 'user';
@@ -59,14 +105,29 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({ message }) => {
   const IconComponent = modelIcons[message.sender];
 
   const getRoundColor = (round: number | string) => {
+    const roundStr = String(round);
+    
     const colors = {
+      'opening': 'bg-cyan-100 text-cyan-700 border-cyan-200',
+      'initial': 'bg-blue-100 text-blue-700 border-blue-200',
+      'summary': 'bg-amber-100 text-amber-700 border-amber-200',
+      // Legacy numeric rounds
       1: 'bg-blue-100 text-blue-700 border-blue-200',
       2: 'bg-green-100 text-green-700 border-green-200', 
       3: 'bg-purple-100 text-purple-700 border-purple-200',
       4: 'bg-red-100 text-red-700 border-red-200',
-      'summary': 'bg-amber-100 text-amber-700 border-amber-200'
     } as const;
-    return colors[round as keyof typeof colors] || 'bg-gray-100 text-gray-700';
+    
+    // Handle dynamic rounds
+    if (roundStr.startsWith('manage-')) {
+      return 'bg-indigo-100 text-indigo-700 border-indigo-200';
+    }
+    
+    if (roundStr.startsWith('dynamic-')) {
+      return 'bg-teal-100 text-teal-700 border-teal-200';
+    }
+    
+    return colors[round as keyof typeof colors] || 'bg-gray-100 text-gray-700 border-gray-200';
   };
 
   return (
@@ -83,10 +144,10 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({ message }) => {
             <div className={`px-3 py-1 rounded-full border text-xs font-medium ${getRoundColor(message.round)}`}>
               <div className="flex items-center gap-1">
                 <span className="font-bold">
-                  {message.round === 'summary' ? 'Summary' : `Round ${message.round}`}
+                  {roundLabels[message.round as keyof typeof roundLabels] || getDynamicRoundLabel(message.round)}
                 </span>
                 <span className="hidden sm:inline">
-                  • {roundLabels[message.round as keyof typeof roundLabels]}
+                  • {roundDescriptions[message.round as keyof typeof roundDescriptions] || getDynamicRoundDescription(message.round)}
                 </span>
               </div>
             </div>
