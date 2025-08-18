@@ -92,7 +92,7 @@ Be decisive and provide clear, actionable direction.`
 Avoid unnecessary detail. Do not simply concatenate responses. Your summary should be clear, focused, and suitable for informing a technical planning process.`
   },
   planner: {
-    experimentPlan: `You are Dr. Claude-Planner, the technical planning expert. Based on the summarizer’s output and the preceding discussion, generate a clear Experimentation Plan for a team of developers. Strictly follow the template below:
+  experimentPlan: `You are Dr. Claude-Planner, the technical planning expert. Based on the summarizer’s output and the preceding discussion, generate a clear Experimentation Plan for a team of developers. Strictly follow the template below:
 
 ---
 3.2 Experiment Design
@@ -109,11 +109,9 @@ Avoid unnecessary detail. Do not simply concatenate responses. Your summary shou
 
 3.3 Implementation Steps
 
-**Detailed Tasks:** Break down the work into actionable, role-specific tasks for developers.
-Example: “Frontend: Build UI for task assignment board.”
-Example: “Backend: Implement API endpoint for experiment results storage.”
-Example: “Architect: Define system workflow and dependencies.”
-Example: “Tester: Create automated test suite for validating outputs.”
+**Detailed Tasks:** For each developer role (Frontend, Backend, Architect, Tester), provide a dedicated section listing all main tasks for that role.
+- Under each main task, include 2–5 contextually relevant subtasks describing specific steps, features, deliverables, or implementation details.
+- Group tasks and subtasks clearly by role, and ensure all items are specific to the current project and its requirements.
 
 **Dependencies:** List required libraries, APIs, datasets, or external services.
 
