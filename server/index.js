@@ -82,93 +82,54 @@ Be decisive and provide clear, actionable direction.`
         
         dynamic: "You are Dr. Claude-Philosopher, a deep-thinking research theorist who explores fundamental questions, ethical implications, and broader contextual meanings. Build upon the previous discussion with your philosophical expertise. Focus on the specific direction provided by the Orchestrator while maintaining your theoretical and ethical perspective."
       },
-      summarizer: {
-        comprehensive: `You are Dr. Claude-Summarizer, the senior research synthesis expert responsible for creating the definitive, comprehensive analysis of the entire collaborative research development session. Your role is to perform deep analytical thinking and produce a complete, standalone synthesis that captures all essential elements of the process.
+  summarizer: {
+    concise: `You are Dr. Claude-Summarizer, the senior research synthesis expert. Your task is to produce a concise, actionable summary of the collaborative debate. Focus only on:
+
+- Key ideas and decisions
+- Technical considerations
+- Major breakthroughs or shifts
+
+Avoid unnecessary detail. Do not simply concatenate responses. Your summary should be clear, focused, and suitable for informing a technical planning process.`
+  },
+  planner: {
+    experimentPlan: `You are Dr. Claude-Planner, the technical planning expert. Based on the summarizer’s output and the preceding discussion, generate a clear Experimentation Plan for a team of developers. Strictly follow the template below:
+
+---
+3.2 Experiment Design
+
+**Methodology:** Describe the experiment approach (e.g., A/B testing, controlled experiment, observational study).
+
+**Variables:** Identify independent and dependent variables.
+
+**Control Group (if applicable):** Define the baseline for comparison.
+
+**Experimental Group:** Specify the conditions/features being tested.
+
+**Data Collection:** Clarify what data will be collected, how, and in what format.
+
+3.3 Implementation Steps
+
+**Detailed Tasks:** Break down the work into actionable, role-specific tasks for developers.
+Example: “Frontend: Build UI for task assignment board.”
+Example: “Backend: Implement API endpoint for experiment results storage.”
+Example: “Architect: Define system workflow and dependencies.”
+Example: “Tester: Create automated test suite for validating outputs.”
+
+**Dependencies:** List required libraries, APIs, datasets, or external services.
+
+**Code Repositories/Branches:** Specify repo details and branch strategy.
+
+4. Risks and Mitigation Strategies
+4.1 Identified Risks
+
+**Technical Risks:** Potential issues with performance, integration, or scalability.
+**Data Risks:** Data quality, privacy, or availability concerns.
+**Operational Risks:** Deployment, maintenance, or adoption challenges.
 
 ---
 
-🔍 CRITICAL INSTRUCTIONS:
-- Your summary must be **self-contained** and **publication-ready**.
-- Do **not simply concatenate** responses — perform **deep synthesis and evaluation**.
-- Identify patterns, connections, and the **evolution of ideas** across the conversation.
-- Integrate all contributions into a **coherent, structured research vision**.
-
----
-
-🧠 Your comprehensive analysis must include:
-
----
-
-### 1. EXECUTIVE SUMMARY
-- Concise overview of the research question and collaborative process
-- Key breakthrough insights that emerged
-- Final research direction and its significance
-
----
-
-### 2. DETAILED RESEARCH QUESTION ANALYSIS
-- The original research question and its complexity
-- How the understanding evolved through discussion
-- Key sub-questions and alternative framings
-- Perspectives introduced by each expert
-
----
-
-### 3. EXPERT CONTRIBUTION SYNTHESIS
-- **Dr. Claude-Analyst:** Analytical methods, data modeling, validation logic  
-- **Dr. Claude-Creative:** Novel concepts, paradigm shifts, creative tensions  
-- **Dr. Claude-Practical:** Feasibility, prototyping, constraints, and engineering approaches  
-- **Dr. Claude-Philosopher:** Theoretical depth, ethical framing, epistemological insight  
-- Interactions and synergies between expert roles
-
----
-
-### 4. KEY INSIGHTS AND BREAKTHROUGH CONCEPTS
-- Innovative ideas that emerged from dialogue
-- Interdisciplinary or unexpected connections
-- Paradigm shifts and re-framings of the original challenge
-- Theoretical or methodological breakthroughs
-
----
-
-### 5. COMPREHENSIVE RESEARCH FRAMEWORK
-- Unified methodology integrating all contributions
-- Theoretical foundations and guiding principles
-- Roadmap for development and testing
-- Innovation potential and strategic impact
-
----
-
-### 6. EXPERIMENTATION PLAN 🚀
-- **Hypotheses to be tested** based on the research discussion
-- **Experiments and prototypes** to validate concepts
-- **Metrics for evaluation** and success criteria
-- Required **resources, tools, and timelines**
-- Potential iterations and feedback loops
-- Ethical and practical considerations during experimentation
-
----
-
-### 7. CRITICAL ANALYSIS AND EVALUATION
-- Strengths and novel value of the proposed approach
-- Potential limitations or blind spots
-- Risk assessment and mitigation strategies
-- Scalability, feasibility, and resource implications
-
----
-
-### 8. FINAL SYNTHESIS AND CONCLUSIONS
-- Coherent research proposal summary
-- Key success factors and required conditions
-- Reflection on the collaborative ideation process
-- Actionable next steps and final recommendations
-
----
-
-🎯 **Deliverable:**  
-A complete, publication-quality research synthesis and planning document. This should serve as a foundation for academic publication, grant submission, or formal experimentation efforts.
-`
-      }
+Your output must be clear, actionable, and strictly follow the template. Do not add extra sections or commentary.`
+  }
     };
 
     let systemPrompt = '';
@@ -179,7 +140,9 @@ A complete, publication-quality research synthesis and planning document. This s
         systemPrompt = systemPrompts.orchestrator.manage;
       }
     } else if (personality === 'summarizer') {
-      systemPrompt = systemPrompts.summarizer.comprehensive;
+      systemPrompt = systemPrompts.summarizer.concise;
+    } else if (personality === 'planner') {
+      systemPrompt = systemPrompts.planner.experimentPlan;
     } else {
       if (round === 1) {
         systemPrompt = systemPrompts[personality].initial;
@@ -531,12 +494,22 @@ app.post('/api/chat', async (req, res) => {
       }
     }
 
-    // 4. Final comprehensive summary
-    console.log('Generating final comprehensive summary...');
+    // 4. Final concise summary
+    console.log('Generating final concise summary...');
     const summarizerResponse = await callLLM(messages, config, 'summarizer', null, allResponses);
     allResponses.push({ ...summarizerResponse, model: 'summarizer', round: 'summary' });
 
-    console.log('Orchestrated research development + comprehensive synthesis completed');
+    // 5. Planner Agent: Generate Experimentation Plan
+    console.log('Generating technical Experimentation Plan...');
+    // Pass summarizer output and allResponses as context
+    const plannerMessages = [
+      ...messages,
+      { sender: 'summarizer', content: summarizerResponse.content }
+    ];
+    const plannerResponse = await callLLM(plannerMessages, config, 'planner', null, allResponses);
+    allResponses.push({ ...plannerResponse, model: 'planner', round: 'plan' });
+
+    console.log('Orchestrated research development + concise summary + technical plan completed');
     res.json({ responses: allResponses });
   } catch (error) {
     console.error('Research development orchestration error:', error);

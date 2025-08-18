@@ -65,14 +65,13 @@ const getDynamicRoundLabel = (round: string | number) => {
   }
   
   // Legacy numeric rounds for backward compatibility
-  const legacyRounds = {
-    1: 'Initial Analysis',
-    2: 'Synthesis & Cross-Pollination',
-    3: 'Framework Development', 
-    4: 'Complete Research Proposal',
+  const legacyRounds: Record<string, string> = {
+    '1': 'Initial Analysis',
+    '2': 'Synthesis & Cross-Pollination',
+    '3': 'Framework Development',
+    '4': 'Complete Research Proposal',
   };
-  
-  return legacyRounds[roundStr as keyof typeof legacyRounds] || `Round ${roundStr}`;
+  return legacyRounds[roundStr] || `Round ${roundStr}`;
 };
 
 // Helper function to get round description for dynamic rounds
@@ -88,14 +87,13 @@ const getDynamicRoundDescription = (round: string | number) => {
   }
   
   // Legacy descriptions for backward compatibility
-  const legacyDescriptions = {
-    1: 'Core perspectives & foundational insights',
-    2: 'Building on colleagues\' insights to develop novel directions',
-    3: 'Detailed methodologies integrating all previous insights',
-    4: 'Publication-ready proposal synthesizing all rounds',
+  const legacyDescriptions: Record<string, string> = {
+    '1': 'Core perspectives & foundational insights',
+    '2': 'Building on colleagues\' insights to develop novel directions',
+    '3': 'Detailed methodologies integrating all previous insights',
+    '4': 'Publication-ready proposal synthesizing all rounds',
   };
-  
-  return legacyDescriptions[roundStr as keyof typeof legacyDescriptions] || 'Expert analysis and insights';
+  return legacyDescriptions[roundStr] || 'Expert analysis and insights';
 };
 
 export const MessageBubble: React.FC<MessageBubbleProps> = ({ message }) => {
@@ -134,9 +132,9 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({ message }) => {
     <div className={`flex ${isUser ? 'justify-end' : 'justify-start'} mb-6`}>
       <div className={`max-w-5xl ${isUser ? 'order-2' : 'order-1'}`}>
         <div className="flex items-center gap-2 mb-2">
-          {!isUser && (
+          {!isUser && IconComponent && (
             <div className={`p-1.5 rounded-lg ${colorClass}`}>
-              <IconComponent className="w-4 h-4 text-white" />
+              {typeof IconComponent === 'function' ? <IconComponent className="w-4 h-4 text-white" /> : null}
             </div>
           )}
           <span className="text-sm font-medium text-gray-700">{modelName}</span>
@@ -183,7 +181,15 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({ message }) => {
             px-5 py-4 rounded-2xl shadow-sm
             ${isUser 
               ? 'bg-gray-600 text-white rounded-br-md' 
-              : `bg-white border-2 ${colorClass.split(' ')[1]} rounded-bl-md`
+              : (() => {
+                  // Safely handle colorClass
+                  if (typeof colorClass === 'string' && colorClass.split(' ').length > 1) {
+                    return `bg-white border-2 ${colorClass.split(' ')[1]} rounded-bl-md`;
+                  } else {
+                    // Fallback if colorClass is undefined or not as expected
+                    return 'bg-white border-2 border-gray-200 rounded-bl-md';
+                  }
+                })()
             }
           `}
         >
