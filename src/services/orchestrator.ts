@@ -1,5 +1,9 @@
 import { Message, LLMResponse, APIConfig } from '../types';
 
+/**
+ * LLM Orchestrator Service
+ * Manages communication with the backend API for research development sessions
+ */
 export class LLMOrchestrator {
   private config: APIConfig;
   private baseURL: string;
@@ -9,6 +13,11 @@ export class LLMOrchestrator {
     this.baseURL = '/api';
   }
 
+  /**
+   * Orchestrate a complete research development conversation
+   * @param messages - Array of conversation messages
+   * @returns Promise<LLMResponse[]> - Array of AI responses
+   */
   async orchestrateConversation(messages: Message[]): Promise<LLMResponse[]> {
     try {
       const response = await fetch(`${this.baseURL}/chat`, {
@@ -63,12 +72,14 @@ export class LLMOrchestrator {
     }
   }
 
+  /**
+   * Test API connection
+   * @returns Promise<LLMResponse> - Test result
+   */
   async testConnection(): Promise<LLMResponse> {
     try {
-      let endpoint = '/test/anthropic';
-      if (this.config.provider === 'openrouter') {
-        endpoint = '/test/openrouter';
-      }
+      const endpoint = this.config.provider === 'anthropic' ? '/test/anthropic' : '/test/openrouter';
+      
       const response = await fetch(`${this.baseURL}${endpoint}`, {
         method: 'POST',
         headers: {

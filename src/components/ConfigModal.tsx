@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Settings, X, Key, TestTube, CheckCircle, XCircle, Loader, FileText, ArrowRight, Users, BookOpen, Zap } from 'lucide-react';
+import { Settings, X, Key, TestTube, CheckCircle, XCircle, Loader, ArrowRight, Users, BookOpen, Zap } from 'lucide-react';
 import { APIConfig } from '../types';
 import { LLMOrchestrator } from '../services/orchestrator';
 
@@ -80,12 +80,12 @@ export const ConfigModal: React.FC<ConfigModalProps> = ({
       <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={onClose} />
       <div className="relative bg-white rounded-2xl shadow-2xl w-full max-w-4xl mx-4 p-6 max-h-[90vh] overflow-y-auto">
         <div className="flex items-center justify-between mb-6">
-        <div className="flex items-center gap-3">
-          <div className="p-2 bg-gradient-to-r from-green-500 to-blue-500 rounded-lg">
-            <Zap className="w-5 h-5 text-white" />
+          <div className="flex items-center gap-3">
+            <div className="p-2 bg-gradient-to-r from-green-500 to-blue-500 rounded-lg">
+              <Zap className="w-5 h-5 text-white" />
+            </div>
+            <h2 className="text-xl font-semibold text-gray-900">LLM API Setup</h2>
           </div>
-          <h2 className="text-xl font-semibold text-gray-900">LLM API Setup</h2>
-        </div>
           <button
             onClick={onClose}
             className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
@@ -94,6 +94,7 @@ export const ConfigModal: React.FC<ConfigModalProps> = ({
           </button>
         </div>
 
+        {/* Provider Selection */}
         <div className="mb-6 p-4 bg-blue-50 rounded-lg border border-blue-200">
           <div className="flex items-center gap-2 mb-2">
             <Zap className="w-5 h-5 text-blue-600" />
@@ -146,6 +147,7 @@ export const ConfigModal: React.FC<ConfigModalProps> = ({
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-6">
+          {/* API Key Input */}
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">
               <div className="flex items-center gap-2">
@@ -172,10 +174,11 @@ export const ConfigModal: React.FC<ConfigModalProps> = ({
             </div>
           </div>
 
+          {/* Research Team Overview */}
           <div className="bg-gray-50 p-4 rounded-lg">
             <h3 className="font-medium text-gray-900 mb-3 flex items-center gap-2">
               <Users className="w-5 h-5" />
-              🔬 Enhanced Research Development Team
+              🔬 Research Development Team
             </h3>
             <div className="space-y-3 text-sm">
               <div className="flex items-start gap-3">
@@ -211,7 +214,7 @@ export const ConfigModal: React.FC<ConfigModalProps> = ({
                 <div>
                   <span className="font-medium text-amber-800">Dr. Claude-Summarizer</span>
                   <p className="text-amber-700 text-xs">
-                    <strong>NEW:</strong> Comprehensive deep analysis and synthesis specialist. Performs unlimited-length analysis 
+                    Comprehensive deep analysis and synthesis specialist. Performs unlimited-length analysis 
                     of the entire research session to create complete, standalone research documents.
                   </p>
                 </div>
@@ -219,10 +222,11 @@ export const ConfigModal: React.FC<ConfigModalProps> = ({
             </div>
           </div>
 
+          {/* Process Overview */}
           <div className="bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-200 rounded-lg p-4">
             <h3 className="font-medium text-amber-800 mb-3 flex items-center gap-2">
               <ArrowRight className="w-5 h-5" />
-              📋 Enhanced Progressive Development Process
+              📋 Progressive Development Process
             </h3>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm text-amber-700">
               <div className="space-y-3">
@@ -231,79 +235,67 @@ export const ConfigModal: React.FC<ConfigModalProps> = ({
                   <div>
                     <p className="font-medium">Initial Analysis</p>
                     <p className="text-xs">Core perspectives & foundational insights</p>
-                    <p className="text-xs text-amber-600">Each expert provides specialized viewpoint</p>
                   </div>
                 </div>
                 <div className="flex items-start gap-2">
                   <div className="w-6 h-6 bg-green-500 text-white rounded-full flex items-center justify-center text-xs font-bold">2</div>
                   <div>
-                    <p className="font-medium">Cross-Pollination & Synthesis</p>
-                    <p className="text-xs">Building on colleagues' insights for novel directions</p>
-                    <p className="text-xs text-amber-600">Active referencing & interdisciplinary connections</p>
-                  </div>
-                </div>
-                <div className="flex items-start gap-2">
-                  <div className="w-6 h-6 bg-purple-500 text-white rounded-full flex items-center justify-center text-xs font-bold">3</div>
-                  <div>
-                    <p className="font-medium">Integrated Framework Development</p>
-                    <p className="text-xs">Detailed methodologies integrating all insights</p>
-                    <p className="text-xs text-amber-600">Comprehensive implementation & validation plans</p>
+                    <p className="font-medium">Dynamic Orchestration</p>
+                    <p className="text-xs">AI-driven expert selection and focus</p>
                   </div>
                 </div>
               </div>
               <div className="space-y-3">
                 <div className="flex items-start gap-2">
-                  <div className="w-6 h-6 bg-red-500 text-white rounded-full flex items-center justify-center text-xs font-bold">4</div>
+                  <div className="w-6 h-6 bg-purple-500 text-white rounded-full flex items-center justify-center text-xs font-bold">3</div>
                   <div>
-                    <p className="font-medium">Complete Research Proposal</p>
-                    <p className="text-xs">Publication-ready synthesis of all rounds</p>
-                    <p className="text-xs text-amber-600">Grant submission quality with full details</p>
+                    <p className="font-medium">Comprehensive Synthesis</p>
+                    <p className="text-xs">Deep analysis of entire session</p>
                   </div>
                 </div>
-                <div className="flex items-start gap-2 p-2 bg-amber-100 rounded-lg">
-                  <div className="w-6 h-6 bg-amber-500 text-white rounded-full flex items-center justify-center text-xs font-bold">📋</div>
+                <div className="flex items-start gap-2">
+                  <div className="w-6 h-6 bg-red-500 text-white rounded-full flex items-center justify-center text-xs font-bold">4</div>
                   <div>
-                    <p className="font-medium text-amber-800">Comprehensive Deep Analysis</p>
-                    <p className="text-xs text-amber-700">Complete synthesis & standalone document</p>
-                    <p className="text-xs text-amber-600">Unlimited length analysis with full insights</p>
+                    <p className="font-medium">Technical Planning</p>
+                    <p className="text-xs">Implementation roadmap</p>
                   </div>
                 </div>
               </div>
             </div>
           </div>
 
+          {/* Features Overview */}
           <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
             <h3 className="font-medium text-blue-800 mb-3 flex items-center gap-2">
               <BookOpen className="w-5 h-5" />
-              🎯 Enhanced Collaborative Features
+              🎯 Key Features
             </h3>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm text-blue-700">
               <ul className="space-y-1 list-disc list-inside">
-                <li><strong>Full Response Display:</strong> Complete thoughts shown regardless of length</li>
-                <li><strong>Progressive Idea Building:</strong> Each round builds on previous insights</li>
-                <li><strong>Active Cross-Referencing:</strong> Researchers explicitly reference colleagues</li>
-                <li><strong>Comprehensive Synthesis:</strong> Dedicated summarizer creates complete analysis</li>
+                <li><strong>Dynamic Orchestration:</strong> AI-driven expert selection</li>
+                <li><strong>Progressive Development:</strong> Building on previous insights</li>
+                <li><strong>Comprehensive Analysis:</strong> Unlimited-length synthesis</li>
+                <li><strong>Technical Planning:</strong> Implementation roadmaps</li>
               </ul>
               <ul className="space-y-1 list-disc list-inside">
-                <li><strong>Unlimited Analysis:</strong> No length limits for final comprehensive document</li>
-                <li><strong>Deep Thinking:</strong> Summarizer performs thorough analytical processing</li>
-                <li><strong>Standalone Document:</strong> Final synthesis stands alone as complete research</li>
-                <li><strong>Free AI Models:</strong> Cost-effective research development with quality results</li>
+                <li><strong>Multi-Expert Perspectives:</strong> 4 specialized AI personas</li>
+                <li><strong>Real-time Adaptation:</strong> Flow adjusts to research needs</li>
+                <li><strong>Publication Ready:</strong> Professional research outputs</li>
+                <li><strong>Anthropic Claude:</strong> Powered by advanced AI models</li>
               </ul>
             </div>
           </div>
 
+          {/* Expected Outcomes */}
           <div className="bg-green-50 border border-green-200 rounded-lg p-4">
-            <h3 className="font-medium text-green-800 mb-2">🎯 Enhanced Expected Outcomes</h3>
+            <h3 className="font-medium text-green-800 mb-2">🎯 Expected Outcomes</h3>
             <ul className="text-sm text-green-700 space-y-1 list-disc list-inside">
               <li>Comprehensive research methodology with detailed experimental design</li>
-              <li>Novel theoretical frameworks emerging from interdisciplinary collaboration</li>
-              <li>Detailed implementation roadmap with resource planning and timelines</li>
-              <li>Complete research proposal ready for journal submission or grant application</li>
-              <li>Ethical considerations and broader societal implications thoroughly addressed</li>
-              <li><strong>NEW:</strong> Comprehensive deep analysis document synthesizing entire session</li>
-              <li><strong>NEW:</strong> Standalone research document with unlimited detail and insights</li>
-              <li><strong>Advanced AI:</strong> Powered by Anthropic Claude models (Opus, Sonnet, Haiku)</li>
+              <li>Novel theoretical frameworks from interdisciplinary collaboration</li>
+              <li>Detailed implementation roadmap with resource planning</li>
+              <li>Publication-ready research proposal</li>
+              <li>Ethical considerations and societal implications</li>
+              <li>Standalone comprehensive analysis document</li>
             </ul>
           </div>
 

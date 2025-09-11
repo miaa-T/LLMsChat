@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Send, Settings, FileText, Zap } from 'lucide-react';
+import { Send, Settings, Zap } from 'lucide-react';
 import { Message, APIConfig } from '../types';
 import { LLMOrchestrator } from '../services/orchestrator';
 import { MessageBubble } from './MessageBubble';
@@ -10,7 +10,6 @@ export const ChatInterface: React.FC = () => {
   const [inputValue, setInputValue] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [isConfigOpen, setIsConfigOpen] = useState(false);
-  // Removed unused currentRound and isSummarizing for dynamic debate
   const [config, setConfig] = useState<APIConfig>({
     provider: 'anthropic',
     apiKey: ''
@@ -35,8 +34,6 @@ export const ChatInterface: React.FC = () => {
 
   const isConfigured = !!config.apiKey && !!config.provider;
 
-
-  // Dynamic loading message for the next expected response
   const createLoadingMessage = (sender: Message['sender'], round?: number | string): Message => {
     return {
       id: `${Date.now()}-${sender}-loading`,
@@ -58,16 +55,13 @@ export const ChatInterface: React.FC = () => {
       timestamp: new Date()
     };
 
-
-    // Show user message and a single loading message for the next expected response
     setMessages(prev => [...prev, userMessage, createLoadingMessage('orchestrator', 0)]);
     setInputValue('');
     setIsLoading(true);
 
     try {
       const responses = await orchestrator.current!.orchestrateConversation([...messages, userMessage]);
-      // The backend now returns a flat, ordered array of responses (orchestrator, persona, ... , summarizer)
-      // Remove all loading messages and show the actual responses in order
+      
       const chatMessages: Message[] = [userMessage];
       for (const r of responses) {
         chatMessages.push({
@@ -95,12 +89,8 @@ export const ChatInterface: React.FC = () => {
     }
   };
 
-
-  // No more round descriptions needed for dynamic debate
-
   return (
     <div className="flex flex-col h-screen bg-gradient-to-br from-green-50 via-white to-blue-50">
-
       {/* Header */}
       <div className="bg-white/80 backdrop-blur-sm border-b border-gray-200 p-4 flex items-center justify-between">
         <div className="flex items-center gap-3">
@@ -138,7 +128,9 @@ export const ChatInterface: React.FC = () => {
             </div>
             <h2 className="text-2xl font-bold text-gray-900 mb-2">Dynamic Orchestrator-Driven Research Debate</h2>
             <p className="text-gray-600 mb-6 max-w-4xl">
-              Present a research question and watch the Orchestrator dynamically select which expert should speak next, pose follow-up questions, and adapt the debate in real time. The process concludes with a comprehensive AI-Summarizer analysis. <strong>Powered by Anthropic Claude.</strong>
+              Present a research question and watch the Orchestrator dynamically select which expert should speak next, 
+              pose follow-up questions, and adapt the debate in real time. The process concludes with a comprehensive 
+              AI-Summarizer analysis. <strong>Powered by Anthropic Claude.</strong>
             </p>
             {!isConfigured && (
               <button
@@ -167,7 +159,7 @@ export const ChatInterface: React.FC = () => {
               value={inputValue}
               onChange={(e) => setInputValue(e.target.value)}
               onKeyPress={handleKeyPress}
-              placeholder={isConfigured ? "Present your research question for free AI-powered progressive development + comprehensive synthesis..." : "Setup your API key and provider first..."}
+              placeholder={isConfigured ? "Present your research question for AI-powered progressive development + comprehensive synthesis..." : "Setup your API key and provider first..."}
               disabled={!isConfigured || isLoading}
               rows={1}
               className="w-full px-4 py-3 pr-12 border border-gray-300 rounded-2xl focus:ring-2 focus:ring-green-500 focus:border-transparent resize-none disabled:bg-gray-100 disabled:cursor-not-allowed"

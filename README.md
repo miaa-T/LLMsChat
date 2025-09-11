@@ -1,129 +1,183 @@
-# Claude Research Council – Advanced Research Development Platform
+# Claude Research Council
+
+A sophisticated AI-powered research development platform that orchestrates dynamic, multi-expert debates to produce comprehensive, publication-ready research proposals.
 
 ## Overview
 
-Claude Research Council is a collaborative research development platform powered by Anthropic Claude and OpenRouter AI models. It enables users to present a research question and orchestrates a dynamic, multi-expert debate, culminating in a comprehensive, publication-ready synthesis. The system leverages multiple AI personas, each specializing in a unique aspect of research, to progressively build, analyze, and synthesize ideas.
-
----
+Claude Research Council leverages multiple AI personas, each specializing in different aspects of research, to progressively build, analyze, and synthesize ideas through structured collaborative sessions. The system features dynamic orchestration where an AI coordinator intelligently selects which expert should contribute next based on the evolving research needs.
 
 ## Key Features
 
-- **Dynamic Orchestrator-Driven Debate:** The Orchestrator AI manages the flow, selects which expert should speak next, and adapts the debate in real time.
-- **Expert Personas:** Four Claude personas (Analyst, Creative, Practical, Philosopher) contribute specialized perspectives.
-- **Comprehensive Summarizer:** A dedicated Summarizer AI produces a deep, standalone synthesis document at the end.
-- **Progressive Development:** The workflow mimics real-world collaborative research, with rounds for initial analysis, synthesis, framework development, and final proposal.
-- **Unlimited-Length Analysis:** The Summarizer can produce extensive, publication-quality documents.
-- **Flexible API Provider Support:** Works with both Anthropic Claude and OpenRouter APIs.
+- **Dynamic Orchestration**: AI-driven expert selection and flow management
+- **Multi-Expert Perspectives**: 5 specialized AI personas with distinct expertise
+- **Progressive Development**: Each round builds upon previous insights
+- **Comprehensive Synthesis**: Unlimited-length analysis and documentation
+- **Technical Planning**: Implementation roadmaps and experimentation plans
+- **Professional Output**: Publication-ready research proposals
 
----
+## AI Research Team
 
-## Members (AI Personas)
+### Core Experts
+- **Dr. Claude-Analyst**: Methodological frameworks, statistical validation, evidence-based reasoning
+- **Dr. Claude-Creative**: Innovation, paradigm-shifting approaches, interdisciplinary connections  
+- **Dr. Claude-Practical**: Implementation strategies, feasibility analysis, real-world deployment
+- **Dr. Claude-Philosopher**: Theoretical foundations, ethical frameworks, deeper implications
 
-- **Dr. Claude-Analyst:** Focuses on methodological frameworks, statistical validation, and evidence-based reasoning.
-- **Dr. Claude-Creative:** Drives innovation, paradigm-shifting approaches, and interdisciplinary connections.
-- **Dr. Claude-Practical:** Specializes in implementation strategies, feasibility analysis, and real-world deployment.
-- **Dr. Claude-Philosopher:** Explores theoretical foundations, ethical frameworks, and deeper implications.
-- **Dr. Claude-Summarizer:** Synthesizes the entire session into a comprehensive, standalone research document.
-- **Orchestrator:** Manages the debate flow, assigns turns, and provides strategic direction.
+### Specialized Roles
+- **Orchestrator**: Manages debate flow, assigns turns, provides strategic direction
+- **Dr. Claude-Summarizer**: Comprehensive synthesis and standalone research document creation
+- **Dr. Claude-Planner**: Technical implementation roadmaps and experimentation plans
 
----
+## Research Development Process
 
-## Workflow
-
-1. **User Input:** The user presents a research question via the chat interface.
-2. **Session Opening:** The Orchestrator expands the question into a detailed opening statement, setting context and expectations.
-3. **Initial Round:** Each expert persona provides their foundational perspective.
-4. **Dynamic Debate:** The Orchestrator analyzes the discussion, chooses the next speaker, and provides specific instructions. Experts respond in turn, building on previous insights.
-5. **Comprehensive Synthesis:** The Summarizer reviews the entire session and produces a deep, structured analysis and research proposal.
-6. **Output:** All responses are displayed in the chat, with full context, round labels, and expert focus areas.
-
----
+1. **Session Opening**: Orchestrator expands research question into detailed framework
+2. **Initial Analysis**: All four core experts provide foundational perspectives
+3. **Dynamic Orchestration**: AI-driven expert selection based on research needs
+4. **Comprehensive Synthesis**: Deep analysis of entire session
+5. **Technical Planning**: Implementation roadmap and experimentation plan
 
 ## Technical Architecture
 
-- **Frontend:** React + Tailwind CSS, with Lucide React icons. Main UI in `src/components/ChatInterface.tsx`.
-- **Backend:** Node.js + Express server (`server/index.js`), orchestrates API calls to Anthropic/OpenRouter and manages debate logic.
-- **Types:** Shared types for messages, responses, and config in `src/types/index.ts`.
-- **Orchestration Logic:** The backend dynamically manages rounds, expert turns, and synthesis using the orchestrator and persona prompts.
-- **API Proxy:** Vite dev server proxies `/api` requests to the backend.
+- **Frontend**: React + TypeScript + Tailwind CSS
+- **Backend**: Node.js + Express
+- **AI Integration**: Anthropic Claude API with OpenRouter support
+- **Real-time Processing**: Dynamic persona management and response orchestration
 
----
+## Getting Started
 
-## How to Run
+### Prerequisites
+- Node.js 18+ 
+- Anthropic Claude API key or OpenRouter API key
 
-1. **Install dependencies:**
-   ```sh
+### Installation
+
+1. **Clone the repository**
+   ```bash
+   git clone <repository-url>
+   cd claude-research-council
+   ```
+
+2. **Install dependencies**
+   ```bash
    npm install
    ```
-2. **Configure API Keys:**
-   - Obtain an Anthropic Claude or OpenRouter API key.
-   - Enter your key and provider in the Config Modal in the UI.
-3. **Start the development server:**
-   ```sh
+
+3. **Start the application**
+   ```bash
    npm run dev
    ```
-   This runs both the backend and frontend concurrently.
 
----
+4. **Configure API access**
+   - Open the application in your browser
+   - Click "Setup API Key" 
+   - Choose your provider (Anthropic or OpenRouter)
+   - Enter your API key and test the connection
 
-## File Structure
+### API Key Setup
 
-- `src/`
-  - `App.tsx`, `main.tsx`, `index.css`: Main React app and styles.
-  - `components/`: UI components (ChatInterface, MessageBubble, ConfigModal).
-  - `services/orchestrator.ts`: Frontend orchestrator service.
-  - `types/index.ts`: Shared TypeScript types.
-- `server/index.js`: Express backend, orchestrator logic, persona prompts.
-- `vite.config.ts`: Vite config with API proxy.
-- `package.json`: Scripts and dependencies.
+#### Anthropic Claude
+1. Create account at [Anthropic Console](https://console.anthropic.com/)
+2. Navigate to [API Keys](https://console.anthropic.com/settings/keys)
+3. Create and copy your API key
 
----
+#### OpenRouter
+1. Create account at [OpenRouter](https://openrouter.ai/)
+2. Navigate to [API Keys](https://openrouter.ai/keys)
+3. Create and copy your API key
 
-## Example Session Flow
+## Usage
 
-1. **User:** "How can AI accelerate drug discovery for rare diseases?"
-2. **Orchestrator:** Expands the question, sets context, and outlines research directions.
-3. **Analyst:** Provides data-driven analysis and methodological considerations.
-4. **Creative:** Suggests innovative approaches and interdisciplinary connections.
-5. **Practical:** Discusses feasibility, resources, and implementation strategies.
-6. **Philosopher:** Explores ethical, theoretical, and societal implications.
-7. **Orchestrator:** Chooses the next expert, poses follow-up questions, and guides the debate.
-8. **Experts:** Continue responding in dynamic rounds.
-9. **Summarizer:** Produces a comprehensive, publication-ready synthesis document.
+1. **Present Research Question**: Enter your research topic or question
+2. **Watch Dynamic Orchestration**: Observe as the AI coordinator selects experts strategically
+3. **Review Progressive Development**: See how each expert builds upon previous insights
+4. **Receive Comprehensive Output**: Get publication-ready research proposals and technical plans
 
----
+## Example Research Areas
+
+- AI and machine learning applications
+- Scientific methodology and experimental design
+- Technology implementation strategies
+- Ethical frameworks and societal implications
+- Interdisciplinary research approaches
+- Innovation and creative problem-solving
 
 ## Expected Outcomes
 
-- Comprehensive research methodology
-- Novel theoretical frameworks
-- Detailed implementation roadmap
+- Comprehensive research methodology with experimental design
+- Novel theoretical frameworks from interdisciplinary collaboration
+- Detailed implementation roadmap with resource planning
 - Publication-ready research proposal
-- Ethical and societal considerations
-- Standalone synthesis document
+- Ethical considerations and societal implications
+- Technical experimentation plans
 
----
+## Project Structure
+
+```
+src/
+├── components/          # React UI components
+│   ├── ChatInterface.tsx    # Main chat interface
+│   ├── ConfigModal.tsx      # API configuration modal
+│   └── MessageBubble.tsx    # Message display component
+├── services/           # API and orchestration services
+│   └── orchestrator.ts     # LLM orchestration service
+├── types/              # TypeScript type definitions
+│   └── index.ts           # Core interfaces
+└── App.tsx            # Main application component
+
+server/
+└── index.js           # Express backend with AI orchestration logic
+```
+
+## Development
+
+### Available Scripts
+
+- `npm run dev` - Start development server (frontend + backend)
+- `npm run client` - Start frontend only
+- `npm run server` - Start backend only
+- `npm run build` - Build for production
+- `npm run preview` - Preview production build
+
+### Code Quality
+
+The codebase follows professional standards with:
+- TypeScript for type safety
+- Modular architecture with clear separation of concerns
+- Comprehensive error handling
+- Clean, documented code with meaningful comments
+- Consistent formatting and naming conventions
 
 ## API Providers
 
-- **Anthropic Claude:** Supports Claude 3 Opus, Sonnet, Haiku.
-- **OpenRouter:** Supports Anthropic Claude, Llama, Gemini, and more.
+### Anthropic Claude
+- **Models**: Claude 3 Opus, Sonnet, Haiku
+- **Features**: Advanced reasoning, long context, ethical alignment
+- **Best for**: Complex research analysis and synthesis
 
----
+### OpenRouter
+- **Models**: Multiple providers including Anthropic, Meta, Google
+- **Features**: Model diversity, cost optimization
+- **Best for**: Experimentation and cost-effective research
+
+## Contributing
+
+1. Fork the repository
+2. Create a feature branch
+3. Make your changes following the existing code style
+4. Test thoroughly
+5. Submit a pull request
 
 ## License
 
 This project is for research and educational purposes.
 
+## Support
+
+For questions, issues, or contributions:
+- Open an issue on GitHub
+- Review the documentation
+- Check the API provider documentation for connection issues
+
 ---
 
-## Credits
-
-- Powered by Anthropic Claude and OpenRouter APIs.
-- UI design with Tailwind CSS and Lucide React icons.
-
----
-
-## Contact
-
-For questions or contributions, please open an issue or pull request.
+**Powered by Anthropic Claude and OpenRouter APIs**
